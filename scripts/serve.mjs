@@ -11,7 +11,15 @@ import { securityHeaders } from './headers.mjs';
 
 const root = path.resolve(process.argv[2] ?? 'out');
 const port = Number(process.env.PORT ?? 4173);
-const headers = securityHeaders(root);
+// Recompute when the build changes (CSP script hashes are build-specific), so a server
+// left running across `pnpm build` never serves a stale policy.
+let cached = { stamp: -1, headers: {} };
+function currentHeaders() {
+  const index = path.join(root, 'index.html');
+  const stamp = fs.existsSync(index) ? fs.statSync(index).mtimeMs : 0;
+  if (stamp !== cached.stamp) cached = { stamp, headers: securityHeaders(root) };
+  return cached.headers;
+}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -49,7 +57,7 @@ http
     const status = file ? 200 : 404;
     const target = file ?? path.join(root, '404.html');
     const ext = path.extname(target);
-    for (const [k, v] of Object.entries(headers)) res.setHeader(k, v);
+    for (const [k, v] of Object.entries(currentHeaders())) res.setHeader(k, v);
     res.setHeader('Content-Type', TYPES[ext] ?? 'application/octet-stream');
     res.setHeader(
       'Cache-Control',

@@ -63,6 +63,23 @@ test.describe('site', () => {
     }
   });
 
+  test('no console errors, CSP violations or page errors on any page', async ({ page }) => {
+    const problems: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') problems.push(`console: ${m.text().slice(0, 200)}`);
+    });
+    page.on('pageerror', (e) => problems.push(`pageerror: ${e.message.slice(0, 200)}`));
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (e) => {
+        console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`);
+      });
+    });
+    for (const r of [...ROUTES, '/create/?format=us-visa']) {
+      await page.goto(r, { waitUntil: 'networkidle' });
+    }
+    expect(problems).toEqual([]);
+  });
+
   test('no horizontal scroll at 320 px', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 320, height: 640 } });
     const page = await ctx.newPage();

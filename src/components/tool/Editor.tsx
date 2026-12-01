@@ -236,7 +236,7 @@ export function Editor({ bitmap, out, transform, profile, mask, onChange, onRese
               type="checkbox"
               checked={guides}
               onChange={(e) => setGuides(e.target.checked)}
-              className="h-4 w-4 accent-brand-600"
+              className="h-5 w-5 accent-brand-600"
             />
             Show guides
           </label>

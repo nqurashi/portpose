@@ -77,7 +77,7 @@ export default function PhotoSizesPage() {
                 </div>
                 <dl className="mt-5 divide-y divide-line-200 border-y border-line-200">
                   {rows.map(([k, v]) => (
-                    <div key={k} className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
+                    <div key={k} className="grid gap-1 py-3 md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] md:gap-4">
                       <dt className="text-sm font-semibold text-ink-900">{k}</dt>
                       <dd className="tabular text-sm text-ink-700">{v}</dd>
                     </div>

@@ -62,7 +62,7 @@ export function StepFormat({
                     value={p.id}
                     checked={checked}
                     onChange={() => onSelect(p.id)}
-                    className="mt-1 h-4 w-4 accent-brand-600"
+                    className="mt-1 h-5 w-5 accent-brand-600"
                   />
                   <span>
                     <span className="block font-semibold text-ink-900">{p.publicLabel}</span>
