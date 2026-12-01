@@ -1,0 +1,2 @@
+# /etc/sudoers.d/portpose (mode 0440). The deploy user may only reload Caddy.
+deploy ALL=(root) NOPASSWD: /usr/bin/systemctl reload caddy

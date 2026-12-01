@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 tarball="$(realpath "${1:?usage: scripts/rehearse-deploy.sh dist/portpose-<tag>.tar.gz}")"
-image="caddy:2.10.2-alpine"
+image="caddy:2.11.9-alpine"
 container="portpose-rehearsal"
 port="${REHEARSAL_PORT:-8080}"
 url="http://localhost:$port"

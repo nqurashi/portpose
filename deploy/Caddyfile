@@ -7,7 +7,6 @@
 #   PORTPOSE_WWW    redirecting alias        (default www.portpose.com)
 #   PORTPOSE_BASE   release root             (default /srv/portpose)
 #   PORTPOSE_ACME_EMAIL  certificate contact (set in /etc/default/caddy, never in Git)
-
 {
 	email {$PORTPOSE_ACME_EMAIL}
 	# The admin API stays on localhost:2019 (Caddy default). Do not expose it.
