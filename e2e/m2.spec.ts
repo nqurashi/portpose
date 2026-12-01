@@ -119,6 +119,34 @@ test.describe('M2: face guidance, checks, background, referral', () => {
     ]);
   });
 
+  test('cancelling background replacement keeps the original (A12)', async ({ page }) => {
+    // Hold the segmenter model so the job is still running when the user cancels.
+    let release: () => void = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route('**/selfie_segmenter-*.tflite', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/create/?format=custom');
+    await load(page, 'portrait-1200x1600.jpg');
+    await page.getByTestId('replace-bg').click();
+    const cancel = page.getByTestId('bg-tool').getByRole('button', { name: 'Cancel' });
+    await expect(cancel).toBeVisible();
+    await cancel.click();
+    const modelLoaded = page.waitForResponse('**/selfie_segmenter-*.tflite');
+    release();
+    await modelLoaded;
+    await page.waitForTimeout(3_000);
+    // A job that ignored the cancel would finish later with a result or an error
+    // ("no person" on this synthetic fixture). Neither may appear.
+    await expect(page.getByTestId('bg-error')).toHaveCount(0);
+    await expect(page.getByTestId('restore-bg')).toHaveCount(0);
+    await expect(page.getByTestId('edited-badge')).toHaveCount(0);
+    await expect(page.getByTestId('mode-bar')).toContainText('Original background');
+    await page.getByTestId('to-review').click();
+    expect(await download(page)).toBe('portpose-custom-600x600.jpg');
+  });
+
   test('real segmenter on an image without a person reports a useful message', async ({ page }) => {
     await page.goto('/create/?format=custom');
     await load(page, 'flat-1000.jpg');
