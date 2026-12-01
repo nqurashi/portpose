@@ -1,0 +1,68 @@
+{
+  "id": "us-visa",
+  "version": "1.0.0",
+  "status": "supported",
+  "issuingAuthority": "U.S. Department of State",
+  "document": "U.S. visa application (DS-160 / DS-260)",
+  "photoFormat": "digital",
+  "publicLabel": "U.S. visa digital photo",
+  "shortLabel": "U.S. visa",
+  "summary": "600 x 600 px JPEG for online visa forms, up to 240,000 bytes.",
+  "scopeNotice": "PortPose prepares an image file only. It does not submit applications or confirm acceptance.",
+  "output": {
+    "widthPx": 600,
+    "heightPx": 600,
+    "mime": "image/jpeg",
+    "colorSpace": "srgb",
+    "maxBytes": 240000,
+    "maxCompressionRatio": 20,
+    "densityPpi": null,
+    "filenameStem": "portpose-us-visa"
+  },
+  "framing": {
+    "measuredFrom": "chin-to-crown-incl-hair",
+    "headMinPct": 50,
+    "headMaxPct": 69,
+    "eyeFromBottomMinPct": 56,
+    "eyeFromBottomMaxPct": 69
+  },
+  "background": {
+    "policy": "keep-original",
+    "replacementAllowed": false,
+    "note": "Visa photos must be taken against a plain white or off-white background. PortPose keeps your original background for this format."
+  },
+  "permittedOperations": ["orient", "crop", "scale-proportional", "rotate-small", "encode"],
+  "checks": [
+    { "id": "decodes", "class": "exact", "severity": "block" },
+    { "id": "mime", "class": "exact", "severity": "block" },
+    { "id": "dimensions", "class": "exact", "severity": "block" },
+    { "id": "maxBytes", "class": "exact", "severity": "block" },
+    { "id": "compressionRatio", "class": "exact", "severity": "block" },
+    { "id": "opaque", "class": "exact", "severity": "block" },
+    { "id": "singleFace", "class": "estimate", "severity": "advise" },
+    { "id": "headHeight", "class": "estimate", "severity": "advise" },
+    { "id": "eyeLine", "class": "estimate", "severity": "advise" },
+    { "id": "tilt", "class": "estimate", "severity": "advise" },
+    { "id": "sharpness", "class": "estimate", "severity": "advise" },
+    { "id": "exposure", "class": "estimate", "severity": "advise" },
+    { "id": "background", "class": "confirm", "severity": "advise" },
+    { "id": "eyewear", "class": "confirm", "severity": "advise" },
+    { "id": "expression", "class": "confirm", "severity": "advise" },
+    { "id": "shadows", "class": "confirm", "severity": "advise" },
+    { "id": "recency", "class": "confirm", "severity": "advise" },
+    { "id": "noEdits", "class": "confirm", "severity": "advise" }
+  ],
+  "audienceNotes": [
+    {
+      "audience": "child",
+      "text": "Infants and young children should be photographed alone, with no other person or hands visible. Visa guidance allows a young baby's eyes to be not fully open; check the official FAQ."
+    }
+  ],
+  "sources": [
+    { "ref": "S1", "title": "Digital image requirements (visa)", "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/digital-image-requirements.html", "checkedOn": "2026-11-30" },
+    { "ref": "S2", "title": "Photo composition template (visa)", "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/photo-composition-template.html", "checkedOn": "2026-11-30" },
+    { "ref": "S4", "title": "Photo requirements (visa)", "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos.html", "checkedOn": "2026-11-30" },
+    { "ref": "S5", "title": "Visa photo frequently asked questions", "url": "https://travel.state.gov/content/travel/en/us-visas/visa-information-resources/photos/frequently-asked-questions.html", "checkedOn": "2026-11-30" }
+  ],
+  "verifiedOn": "2026-11-30"
+}

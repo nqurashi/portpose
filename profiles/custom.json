@@ -1,0 +1,42 @@
+{
+  "id": "custom",
+  "version": "1.0.0",
+  "status": "supported",
+  "issuingAuthority": null,
+  "document": null,
+  "photoFormat": "custom",
+  "publicLabel": "Custom dimensions",
+  "shortLabel": "Custom",
+  "summary": "Any size from 100 to 4,096 px per side. Optional white background copy.",
+  "scopeNotice": "No government requirements applied.",
+  "output": {
+    "widthPx": 600,
+    "heightPx": 600,
+    "mime": "image/jpeg",
+    "colorSpace": "srgb",
+    "maxBytes": null,
+    "maxCompressionRatio": null,
+    "densityPpi": null,
+    "filenameStem": "portpose-custom"
+  },
+  "customLimits": { "minPx": 100, "maxPx": 4096, "maxPixels": 16000000 },
+  "framing": null,
+  "background": {
+    "policy": "replacement-optional",
+    "replacementAllowed": true,
+    "note": "You can keep the original background or create a copy with a solid white background."
+  },
+  "permittedOperations": ["orient", "crop", "scale-proportional", "rotate-small", "encode", "background-white"],
+  "checks": [
+    { "id": "decodes", "class": "exact", "severity": "block" },
+    { "id": "mime", "class": "exact", "severity": "block" },
+    { "id": "dimensions", "class": "exact", "severity": "block" },
+    { "id": "opaque", "class": "exact", "severity": "block" },
+    { "id": "singleFace", "class": "estimate", "severity": "advise" },
+    { "id": "sharpness", "class": "estimate", "severity": "advise" },
+    { "id": "exposure", "class": "estimate", "severity": "advise" }
+  ],
+  "audienceNotes": [],
+  "sources": [],
+  "verifiedOn": "2026-11-30"
+}

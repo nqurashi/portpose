@@ -1,0 +1,65 @@
+{
+  "id": "us-passport-2in",
+  "version": "1.0.0",
+  "status": "supported",
+  "issuingAuthority": "U.S. Department of State",
+  "document": "U.S. passport, printed application",
+  "photoFormat": "print-file",
+  "publicLabel": "U.S. passport: photo file for printed applications",
+  "shortLabel": "U.S. passport (2 x 2 in)",
+  "summary": "600 x 600 px JPEG at 300 ppi for a 2 x 2 inch print.",
+  "scopeNotice": "PortPose supplies an image file only; printing and application services are not provided. This is not an online passport renewal upload.",
+  "output": {
+    "widthPx": 600,
+    "heightPx": 600,
+    "mime": "image/jpeg",
+    "colorSpace": "srgb",
+    "maxBytes": null,
+    "maxCompressionRatio": null,
+    "densityPpi": 300,
+    "filenameStem": "portpose-us-passport-2x2in"
+  },
+  "framing": {
+    "measuredFrom": "chin-to-crown-incl-hair",
+    "headMinPct": 50,
+    "headMaxPct": 68.75,
+    "eyeFromBottomMinPct": 56.25,
+    "eyeFromBottomMaxPct": 68.75
+  },
+  "background": {
+    "policy": "keep-original",
+    "replacementAllowed": false,
+    "note": "Passport guidance asks you to retake a photo with an unsuitable background instead of changing it digitally. PortPose keeps your original background for this format."
+  },
+  "permittedOperations": ["orient", "crop", "scale-proportional", "rotate-small", "encode"],
+  "checks": [
+    { "id": "decodes", "class": "exact", "severity": "block" },
+    { "id": "mime", "class": "exact", "severity": "block" },
+    { "id": "dimensions", "class": "exact", "severity": "block" },
+    { "id": "density", "class": "exact", "severity": "block" },
+    { "id": "opaque", "class": "exact", "severity": "block" },
+    { "id": "singleFace", "class": "estimate", "severity": "advise" },
+    { "id": "headHeight", "class": "estimate", "severity": "advise" },
+    { "id": "eyeLine", "class": "estimate", "severity": "advise" },
+    { "id": "tilt", "class": "estimate", "severity": "advise" },
+    { "id": "sharpness", "class": "estimate", "severity": "advise" },
+    { "id": "exposure", "class": "estimate", "severity": "advise" },
+    { "id": "background", "class": "confirm", "severity": "advise" },
+    { "id": "eyewear", "class": "confirm", "severity": "advise" },
+    { "id": "expression", "class": "confirm", "severity": "advise" },
+    { "id": "shadows", "class": "confirm", "severity": "advise" },
+    { "id": "recency", "class": "confirm", "severity": "advise" },
+    { "id": "noEdits", "class": "confirm", "severity": "advise" }
+  ],
+  "audienceNotes": [
+    {
+      "audience": "child",
+      "text": "Children must be alone in the photo with no hands or toys visible. Passport guidance differs from visa guidance on a child's eyes; check the official passport photo page."
+    }
+  ],
+  "sources": [
+    { "ref": "S3", "title": "Passport photos (U.S. Department of State)", "url": "https://travel.state.gov/en/passports/apply/help/photos.html", "checkedOn": "2026-11-30" },
+    { "ref": "S16", "title": "Official photo crop tool", "url": "https://tsg.phototool.state.gov/photo", "checkedOn": "2026-11-30" }
+  ],
+  "verifiedOn": "2026-11-30"
+}
