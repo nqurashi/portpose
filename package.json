@@ -1,6 +1,6 @@
 {
   "name": "portpose",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Free in-browser U.S. passport and visa photo file tool",
   "packageManager": "pnpm@12.5.1",
@@ -12,6 +12,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/copy-mediapipe.mjs",
     "build": "next build",
+    "postbuild": "node scripts/write-version.mjs",
     "start": "node scripts/serve.mjs out",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
