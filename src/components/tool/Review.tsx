@@ -1,0 +1,169 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Download, Loader2, RefreshCw } from 'lucide-react';
+import type { Profile } from '@/lib/profiles/schema';
+import type { ExportResult } from '@/lib/photo/export';
+import { formatBytes, type ExactCheck } from '@/lib/photo/verify';
+import { StatusBadge } from '@/components/ui/Status';
+import type { Size } from '@/lib/photo/geometry';
+
+const CHECK_NAMES: Record<ExactCheck['id'], string> = {
+  decodes: 'File opens',
+  mime: 'File type',
+  dimensions: 'Pixel size',
+  maxBytes: 'File size limit',
+  compressionRatio: 'Compression guard',
+  density: 'Print density',
+  metadata: 'Location and camera data',
+};
+
+export function Review({
+  profile,
+  out,
+  result,
+  busy,
+  onRetry,
+  onDownloaded,
+  extra,
+}: {
+  profile: Profile;
+  out: Size;
+  result: ExportResult | null;
+  busy: boolean;
+  onRetry: () => void;
+  onDownloaded?: () => void;
+  extra?: React.ReactNode;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+
+  // Object URL for the exact final bytes; revoked whenever the result changes or the view unmounts.
+  useEffect(() => {
+    if (!result?.ok) return;
+    const u = URL.createObjectURL(
+      new Blob([result.bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }),
+    );
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- object URL lifecycle is tied to this effect
+    setUrl(u);
+    return () => {
+      URL.revokeObjectURL(u);
+      setUrl(null);
+    };
+  }, [result]);
+
+  if (busy || !result) {
+    return (
+      <p className="flex items-center gap-2 py-10 text-ink-700" role="status">
+        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        Creating and checking your JPEG…
+      </p>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div>
+        <div className="rounded-xl bg-editor-bg p-3 sm:p-5">
+          {result.ok && url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- blob URL of the exact downloadable file
+            <img
+              src={url}
+              alt="Preview of your final photo file"
+              width={out.w}
+              height={out.h}
+              className="mx-auto h-auto w-full max-w-[min(100%,32rem)] bg-white shadow-lifted"
+              data-testid="final-preview"
+            />
+          ) : (
+            <div className="flex aspect-square items-center justify-center text-sm text-slate-300">
+              No file was created
+            </div>
+          )}
+        </div>
+        {result.ok && (
+          <dl className="tabular mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm" data-testid="file-facts">
+            <dt className="text-ink-600">Pixels</dt>
+            <dd className="text-ink-900">
+              {result.facts.width} x {result.facts.height}
+            </dd>
+            <dt className="text-ink-600">File size</dt>
+            <dd className="text-ink-900">{formatBytes(result.facts.bytes)}</dd>
+            {profile.output.densityPpi && (
+              <>
+                <dt className="text-ink-600">Density</dt>
+                <dd className="text-ink-900">{result.facts.densityPpi ?? 'not set'} ppi</dd>
+              </>
+            )}
+            <dt className="text-ink-600">File name</dt>
+            <dd className="break-all text-ink-900">{result.filename}</dd>
+          </dl>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4">
+        <section aria-labelledby="exact-checks" className="card p-4 sm:p-5">
+          <h3 id="exact-checks" className="font-semibold text-ink-900">
+            File checks (measured on the final JPEG)
+          </h3>
+          {!result.ok && (
+            <p
+              role="alert"
+              className="mt-3 rounded-md bg-blocked-bg px-3 py-2 text-sm text-blocked-fg"
+              data-testid="export-error"
+            >
+              {result.message}
+            </p>
+          )}
+          {(result.ok ? result.checks : (result.checks ?? [])).length > 0 && (
+            <ul className="mt-3 divide-y divide-line-200" data-testid="exact-checks-list">
+              {(result.ok ? result.checks : (result.checks ?? [])).map((c) => (
+                <li
+                  key={c.id}
+                  className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-ink-900">{CHECK_NAMES[c.id]}</p>
+                    <p className="tabular text-xs text-ink-600">
+                      {c.measured} · required: {c.expected}
+                    </p>
+                  </div>
+                  <StatusBadge status={c.status === 'pass' ? 'meets' : 'blocked'} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {!result.ok && (
+            <button type="button" className="btn btn-secondary mt-3" onClick={onRetry}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </button>
+          )}
+        </section>
+
+        {extra}
+
+        {result.ok && url && (
+          <div className="card order-first p-4 sm:p-5 lg:order-none">
+            <p className="mb-3 text-sm font-semibold text-meets-fg" data-testid="checks-summary">
+              {result.checks.length} of {result.checks.length} file checks met
+            </p>
+            <a
+              href={url}
+              download={result.filename}
+              className="btn btn-primary h-12 w-full text-base"
+              onClick={onDownloaded}
+              data-testid="download"
+            >
+              <Download className="h-5 w-5" aria-hidden="true" />
+              Download JPEG
+            </a>
+            <p className="mt-2 text-xs text-ink-600">
+              Free, no watermark. These checks describe the file only; they do not mean an authority will
+              accept the photo.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
