@@ -1,0 +1,164 @@
+== 1. activate first release
+portpose-release: verified 76 files
+portpose-release: active release: portpose-dev-5ac95893e8a0
+v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=
+ok    GET / 200
+ok    GET /create/ 200
+ok    GET /photo-sizes/ 200
+ok    GET /photo-tips/ 200
+ok    GET /faq/ 200
+ok    GET /about/ 200
+ok    GET /privacy/ 200
+ok    GET /terms/ 200
+ok    GET /sitemap.xml 200
+ok    GET /robots.txt 200
+ok    GET /version.json 200
+ok    direct route with query 200
+ok    unknown route 404
+ok    404 page content
+ok    CSP connect-src 'self'
+ok    CSP frame-ancestors 'none'
+ok    nosniff
+ok    Referrer-Policy
+ok    Permissions-Policy
+ok    CSP on 404
+ok    Server header removed
+ok    version.json no-cache
+ok    HTML no-cache
+ok    fingerprinted asset immutable
+ok    model asset /mediapipe/models/face_landmarker-float16-v1.task
+ok    model asset /mediapipe/models/selfie_segmenter-float16-v1.tflite
+ok    model asset /mediapipe/wasm/vision_wasm_internal.wasm
+ok    deployed commit 5ac95893e8a06683763aba9646a74446f009b472
+info  HTTP rehearsal: HTTPS, HSTS, www and certificate checks skipped
+All live checks passed.
+== 2. second release (simulated new build: none of the first build's chunk files)
+tab opened on release built at 2026-12-01T09:49:23.937Z
+portpose-release: verified 59 files
+portpose-release: carried 17 asset(s) from portpose-dev-5ac95893e8a0
+portpose-release: active release: portpose-rehearsal-b
+release switched while the tab stayed open
+downloaded portpose-custom-white-background-600x600.jpg from the old tab
+ok    tab open across deployment kept working
+carried assets: 17
+ok    GET / 200
+ok    GET /create/ 200
+ok    GET /photo-sizes/ 200
+ok    GET /photo-tips/ 200
+ok    GET /faq/ 200
+ok    GET /about/ 200
+ok    GET /privacy/ 200
+ok    GET /terms/ 200
+ok    GET /sitemap.xml 200
+ok    GET /robots.txt 200
+ok    GET /version.json 200
+ok    direct route with query 200
+ok    unknown route 404
+ok    404 page content
+ok    CSP connect-src 'self'
+ok    CSP frame-ancestors 'none'
+ok    nosniff
+ok    Referrer-Policy
+ok    Permissions-Policy
+ok    CSP on 404
+ok    Server header removed
+ok    version.json no-cache
+ok    HTML no-cache
+ok    fingerprinted asset immutable
+ok    model asset /mediapipe/models/face_landmarker-float16-v1.task
+ok    model asset /mediapipe/models/selfie_segmenter-float16-v1.tflite
+ok    model asset /mediapipe/wasm/vision_wasm_internal.wasm
+ok    deployed commit 5ac95893e8a06683763aba9646a74446f009b472
+info  HTTP rehearsal: HTTPS, HSTS, www and certificate checks skipped
+All live checks passed.
+== 3. restart persistence
+ok    GET / 200
+ok    GET /create/ 200
+ok    GET /photo-sizes/ 200
+ok    GET /photo-tips/ 200
+ok    GET /faq/ 200
+ok    GET /about/ 200
+ok    GET /privacy/ 200
+ok    GET /terms/ 200
+ok    GET /sitemap.xml 200
+ok    GET /robots.txt 200
+ok    GET /version.json 200
+ok    direct route with query 200
+ok    unknown route 404
+ok    404 page content
+ok    CSP connect-src 'self'
+ok    CSP frame-ancestors 'none'
+ok    nosniff
+ok    Referrer-Policy
+ok    Permissions-Policy
+ok    CSP on 404
+ok    Server header removed
+ok    version.json no-cache
+ok    HTML no-cache
+ok    fingerprinted asset immutable
+ok    model asset /mediapipe/models/face_landmarker-float16-v1.task
+ok    model asset /mediapipe/models/selfie_segmenter-float16-v1.tflite
+ok    model asset /mediapipe/wasm/vision_wasm_internal.wasm
+ok    deployed commit 5ac95893e8a06683763aba9646a74446f009b472
+info  HTTP rehearsal: HTTPS, HSTS, www and certificate checks skipped
+All live checks passed.
+== 4. rollback
+portpose-release: active release: portpose-dev-5ac95893e8a0
+base:     <repo>/dist/rehearsal/srv
+current:  portpose-dev-5ac95893e8a0
+previous: portpose-rehearsal-b
+releases:
+  portpose-dev-5ac95893e8a0
+  portpose-rehearsal-b
+version.json:
+  {
+    "name": "portpose",
+    "version": "1.0.0",
+    "tag": null,
+    "commit": "5ac95893e8a06683763aba9646a74446f009b472",
+    "dirty": false,
+    "builtAt": "2026-12-01T09:49:23.937Z",
+    "profiles": {
+      "custom": "1.0.0",
+      "us-passport-2in": "1.0.0",
+      "us-visa": "1.0.0"
+    }
+  }
+ok    GET / 200
+ok    GET /create/ 200
+ok    GET /photo-sizes/ 200
+ok    GET /photo-tips/ 200
+ok    GET /faq/ 200
+ok    GET /about/ 200
+ok    GET /privacy/ 200
+ok    GET /terms/ 200
+ok    GET /sitemap.xml 200
+ok    GET /robots.txt 200
+ok    GET /version.json 200
+ok    direct route with query 200
+ok    unknown route 404
+ok    404 page content
+ok    CSP connect-src 'self'
+ok    CSP frame-ancestors 'none'
+ok    nosniff
+ok    Referrer-Policy
+ok    Permissions-Policy
+ok    CSP on 404
+ok    Server header removed
+ok    version.json no-cache
+ok    HTML no-cache
+ok    fingerprinted asset immutable
+ok    model asset /mediapipe/models/face_landmarker-float16-v1.task
+ok    model asset /mediapipe/models/selfie_segmenter-float16-v1.tflite
+ok    model asset /mediapipe/wasm/vision_wasm_internal.wasm
+ok    deployed commit 5ac95893e8a06683763aba9646a74446f009b472
+info  HTTP rehearsal: HTTPS, HSTS, www and certificate checks skipped
+All live checks passed.
+== 5. rollback to a named release
+portpose-release: active release: portpose-rehearsal-b
+ok    named rollback serves the site
+2026-12-01T09:49:25Z activate portpose-dev-5ac95893e8a0
+2026-12-01T09:49:30Z activate portpose-rehearsal-b
+2026-12-01T09:49:34Z rollback portpose-dev-5ac95893e8a0
+2026-12-01T09:49:35Z rollback portpose-rehearsal-b
+Rehearsal passed.

@@ -21,6 +21,7 @@ node scripts/serve.mjs out   # preview the static build with production-like hea
 
 Locally you can run e2e with the system Chrome: `PW_CHANNEL=chrome pnpm e2e`.
 MediaPipe WASM is copied into `public/mediapipe/wasm/` automatically before `dev` and `build` (models are committed in `public/mediapipe/models/`, see `LICENSES/MODELS.md`).
+Release: tag the commit, then `scripts/package-release.sh` builds a verified archive and `deploy/deploy.sh` ships it (see docs/DEPLOYMENT.md).
 Regenerate synthetic test fixtures with `node scripts/make-fixtures.mjs` (never commit real portraits).
 
 ## Layout
@@ -34,7 +35,9 @@ src/lib/photo/       input checks, JPEG byte tools, geometry, encoder search, ex
 scripts/             static server, security headers, fixtures, screenshots
 tests/unit/          Vitest; tests/fixtures/ synthetic images
 e2e/                 Playwright end-to-end tests
-docs/                PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY (DEPLOYMENT added at release)
+deploy/              Caddyfile, deploy.sh, rollback.sh, check-live.sh, server/ (bootstrap, release manager)
+docs/                PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY, DEPLOYMENT, acceptance/
+LICENSES/            model, font and third-party notices
 ```
 
 ## Documentation
@@ -45,5 +48,8 @@ docs/                PRD, ARCHITECTURE, RULES, DESIGN, TASKS, MEMORY (DEPLOYMENT
 - [docs/DESIGN.md](docs/DESIGN.md): UI conventions and tokens
 - [docs/TASKS.md](docs/TASKS.md): tracked tasks and open owner items
 - [docs/MEMORY.md](docs/MEMORY.md): decisions and handoff state
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): Oracle VM, DNS, Caddy, release, rollback, recovery, costs
+- [docs/acceptance/](docs/acceptance/README.md): A1 to A13 evidence for the release
+- [docs/RELEASES.md](docs/RELEASES.md): release history
 
 PortPose is an independent service, not affiliated with the U.S. Department of State.
