@@ -21,7 +21,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'What do the check results mean?',
-    a: '"Meets this check" means the measured value is within the rule. "Needs attention" means an estimate suggests a problem you should review. "Unable to assess reliably" means PortPose could not measure it, so check it yourself. "Blocked — fix required" means the file fails its technical specification and cannot be downloaded until you fix it.',
+    a: '"Meets this check" means the measured value is within the rule. "Needs attention" means an estimate suggests a problem you should review. "Unable to assess reliably" means PortPose could not measure it, so check it yourself. "Blocked: fix required" means the file fails its technical specification and cannot be downloaded until you fix it.',
   },
   {
     q: 'Can PortPose make my background white?',

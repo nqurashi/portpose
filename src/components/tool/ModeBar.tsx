@@ -17,7 +17,7 @@ export function ModeBar({ state }: { state: ToolState }) {
           className="inline-flex items-center rounded-md bg-attn-bg px-2.5 py-1 font-semibold text-attn-fg"
           data-testid="edited-badge"
         >
-          Custom photo — background replaced
+          Custom photo: background replaced
         </span>
       ) : (
         <span className="inline-flex items-center rounded-md border border-line-200 bg-surface px-2.5 py-1 text-ink-600">

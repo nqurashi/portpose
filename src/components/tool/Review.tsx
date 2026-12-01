@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Download, Loader2, RefreshCw } from 'lucide-react';
+import { Loader2, RefreshCw } from 'lucide-react';
+import { SaveActions } from './SaveActions';
 import type { Profile } from '@/lib/profiles/schema';
 import type { ExportResult } from '@/lib/photo/export';
 import { formatBytes, type ExactCheck } from '@/lib/photo/verify';
@@ -26,6 +27,7 @@ export function Review({
   onRetry,
   onDownloaded,
   extra,
+  after,
 }: {
   profile: Profile;
   out: Size;
@@ -34,6 +36,7 @@ export function Review({
   onRetry: () => void;
   onDownloaded?: () => void;
   extra?: React.ReactNode;
+  after?: React.ReactNode;
 }) {
   const [url, setUrl] = useState<string | null>(null);
 
@@ -147,22 +150,14 @@ export function Review({
             <p className="mb-3 text-sm font-semibold text-meets-fg" data-testid="checks-summary">
               {result.checks.length} of {result.checks.length} file checks met
             </p>
-            <a
-              href={url}
-              download={result.filename}
-              className="btn btn-primary h-12 w-full text-base"
-              onClick={onDownloaded}
-              data-testid="download"
-            >
-              <Download className="h-5 w-5" aria-hidden="true" />
-              Download JPEG
-            </a>
+            <SaveActions bytes={result.bytes} url={url} filename={result.filename} onSaved={onDownloaded} />
             <p className="mt-2 text-xs text-ink-600">
               Free, no watermark. These checks describe the file only; they do not mean an authority will
               accept the photo.
             </p>
           </div>
         )}
+        {after}
       </div>
     </div>
   );
