@@ -81,6 +81,8 @@ test.describe('photo tool', () => {
   });
 
   test('EXIF orientation is applied exactly once', async ({ page }) => {
+    // Compare pure orientation handling: disable face auto-positioning for this test.
+    await page.route('**/mediapipe/**', (r) => r.abort());
     await page.goto('/create/?format=us-visa');
     await loadPhoto(page, 'portrait-1200x1600.jpg');
     const upright = await downloadFinal(page);
@@ -96,6 +98,7 @@ test.describe('photo tool', () => {
   });
 
   test('keyboard framing changes the output', async ({ page }) => {
+    await page.route('**/mediapipe/**', (r) => r.abort());
     await page.goto('/create/?format=us-visa');
     await loadPhoto(page, 'portrait-1200x1600.jpg');
     const area = page.getByTestId('editor-canvas');

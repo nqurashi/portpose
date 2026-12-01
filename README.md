@@ -20,6 +20,7 @@ node scripts/serve.mjs out   # preview the static build with production-like hea
 ```
 
 Locally you can run e2e with the system Chrome: `PW_CHANNEL=chrome pnpm e2e`.
+MediaPipe WASM is copied into `public/mediapipe/wasm/` automatically before `dev` and `build` (models are committed in `public/mediapipe/models/`, see `LICENSES/MODELS.md`).
 Regenerate synthetic test fixtures with `node scripts/make-fixtures.mjs` (never commit real portraits).
 
 ## Layout

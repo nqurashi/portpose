@@ -28,9 +28,25 @@ Browser ── HTTPS ──> Caddy (static files, security headers, TLS) ── 
 - No localStorage, IndexedDB or Cache API use for photo data (e2e asserts empty storage after a full flow).
 - Clear/choose another photo closes the ImageBitmap, frees pyramid canvases and revokes object URLs.
 
-## Models (M2)
-MediaPipe Tasks Vision (Face Landmarker, Image Segmenter selfie model), pinned, self-hosted under `public/mediapipe/`,
-loaded on demand only. Checksums and licences in `LICENSES/MODELS.md`.
+## Models
+- MediaPipe Tasks Vision 1.2.3 (pinned). WASM runtime copied from node_modules into `public/mediapipe/wasm/` by
+  `scripts/copy-mediapipe.mjs` (predev/prebuild), which also verifies model SHA-256 checksums.
+- Face Landmarker (float16 v1, `numFaces: 2`) runs once per photo after the editor is already usable. Landmarks
+  give eye line, roll, chin and an estimated crown (`src/lib/vision/face.ts`); `suggestTransform` places the head
+  in the middle of the profile ranges. Failure leaves the full manual flow (A4).
+- Selfie Segmenter (square 256 x 256, float16 v1) runs only when the user asks for a white background in Custom.
+  Confidence mask with a soft smoothstep edge; the original pixels are composited onto solid white at render time
+  from the preserved original (`drawInto`). Obviously failed masks (under 3 % or over 97 % coverage) are rejected.
+- Both run on the main thread with inputs bounded to 1024 px (face about 1.3 s first run including WASM compile,
+  segmentation about 0.5 s on a desktop CPU). A worker was not used because the MediaPipe web tasks load their
+  runtime with classic scripts; inference on bounded inputs is short and the UI shows progress and cancel.
+- Telemetry: see LICENSES/MODELS.md. A same-origin network guard and CSP stop MediaPipe's usage logger.
+
+## Checks
+- Exact (blocking): decode, type, pixel size, byte limit, compression guard, density, metadata (`verify.ts`).
+- Estimates (advisory): one person, head size, eye position, tilt, sharpness, lighting (`src/lib/checks.ts`).
+- User review (not measured): background, eyewear, expression, shadows, recency, no edits.
+- Labels: Meets this check, Needs attention, Unable to assess reliably, Blocked: fix required.
 
 ## Costs
 Target $0: Oracle Always Free VM, no paid APIs. GitHub Actions: one job per push/PR (about 5 min), read-only permissions, 3-day artifact retention.
