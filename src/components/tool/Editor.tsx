@@ -8,6 +8,7 @@ import {
   MAX_FINE_DEG,
   MAX_ZOOM,
   minCoverScale,
+  panWithZoomAssist,
   totalRadians,
   type Size,
   type Transform,
@@ -119,7 +120,13 @@ export function Editor({ bitmap, out, transform, profile, mask, onChange, onRese
     const pts = [...pointers.current.entries()];
     if (pts.length === 1) {
       const t = tRef.current;
-      onChange({ ...t, tx: t.tx + (e.clientX - prev.x) * ratio, ty: t.ty + (e.clientY - prev.y) * ratio });
+      onChange(
+        panWithZoomAssist(
+          { ...t, tx: t.tx + (e.clientX - prev.x) * ratio, ty: t.ty + (e.clientY - prev.y) * ratio },
+          src,
+          out,
+        ),
+      );
     } else if (pts.length === 2) {
       const other = pts.find(([id]) => id !== e.pointerId)?.[1];
       if (other) {
@@ -141,10 +148,10 @@ export function Editor({ bitmap, out, transform, profile, mask, onChange, onRese
     const t = tRef.current;
     const step = (e.shiftKey ? 0.05 : 0.01) * Math.max(out.w, out.h);
     const map: Record<string, () => Transform> = {
-      ArrowLeft: () => ({ ...t, tx: t.tx - step }),
-      ArrowRight: () => ({ ...t, tx: t.tx + step }),
-      ArrowUp: () => ({ ...t, ty: t.ty - step }),
-      ArrowDown: () => ({ ...t, ty: t.ty + step }),
+      ArrowLeft: () => panWithZoomAssist({ ...t, tx: t.tx - step }, src, out),
+      ArrowRight: () => panWithZoomAssist({ ...t, tx: t.tx + step }, src, out),
+      ArrowUp: () => panWithZoomAssist({ ...t, ty: t.ty - step }, src, out),
+      ArrowDown: () => panWithZoomAssist({ ...t, ty: t.ty + step }, src, out),
       '+': () => zoomAt(t, 1.05, out.w / 2, out.h / 2, out),
       '=': () => zoomAt(t, 1.05, out.w / 2, out.h / 2, out),
       '-': () => zoomAt(t, 1 / 1.05, out.w / 2, out.h / 2, out),
@@ -193,7 +200,8 @@ export function Editor({ bitmap, out, transform, profile, mask, onChange, onRese
           {guides && <Guides out={out} g={g} />}
         </div>
         <p id={helpId} className="mt-3 text-center text-xs text-slate-300">
-          Drag to move · Pinch or scroll to zoom · Keyboard: arrows move, + and − zoom, [ and ] straighten
+          Drag to move any way (at the photo edge it zooms in slightly) · Pinch or scroll to zoom · Keyboard:
+          arrows move, + and − zoom, [ and ] straighten
         </p>
       </div>
 

@@ -4,6 +4,7 @@ import {
   initialTransform,
   isCovered,
   minCoverScale,
+  panWithZoomAssist,
   outputToSource,
   sourceToOutput,
   suggestTransform,
@@ -77,5 +78,36 @@ describe('crop geometry', () => {
     const r = suggestTransform(face, framing, src, out);
     expect(r.feasible).toBe(false);
     expect(isCovered(r.transform, src, out)).toBe(true);
+  });
+});
+
+describe('pan with zoom assist', () => {
+  it('lets a portrait photo move sideways at 100 % by zooming just enough', () => {
+    const t0 = initialTransform(src, out);
+    // clamp alone blocks the move
+    expect(clampTransform({ ...t0, tx: 60 }, src, out).tx).toBeCloseTo(0, 6);
+    const t = panWithZoomAssist({ ...t0, tx: 60 }, src, out);
+    expect(t.tx).toBeCloseTo(60, 1);
+    expect(t.scale).toBeGreaterThan(t0.scale);
+    // minimal: image half width = frame half width + offset
+    expect((src.w * t.scale) / 2).toBeCloseTo(out.w / 2 + 60, 0);
+    expect(isCovered(t, src, out)).toBe(true);
+  });
+
+  it('keeps the scale when the move already fits, and stays covered when rotated', () => {
+    const t0 = initialTransform(src, out);
+    const v = panWithZoomAssist({ ...t0, ty: 80 }, src, out);
+    expect(v.scale).toBeCloseTo(t0.scale, 9);
+    expect(v.ty).toBeCloseTo(80, 6);
+    const r = panWithZoomAssist({ ...t0, fineDeg: 6, tx: -90, ty: 40 }, src, out);
+    expect(isCovered(r, src, out)).toBe(true);
+    expect(r.tx).toBeCloseTo(-90, 1);
+  });
+
+  it('caps at maximum zoom and still covers the frame', () => {
+    const t0 = initialTransform(src, out);
+    const t = panWithZoomAssist({ ...t0, tx: 1e6 }, src, out);
+    expect(t.scale).toBeCloseTo(minCoverScale(src, out, 0) * 8, 6);
+    expect(isCovered(t, src, out)).toBe(true);
   });
 });

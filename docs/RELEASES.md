@@ -4,8 +4,12 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 
 | Tag | Commit | Date | Deployed | Notes |
 |---|---|---|---|---|
+| v1.1.1 | (merge) | 2026-12-03 | https://portpose.com | Editor: photo can be dragged sideways at 100 % zoom (zoom assist). |
 | v1.1.0 | d4091ad | 2026-12-02 | https://portpose.com, check-live passed 2026-12-02 | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
 | v1.0.0 | 8f8c3d0 | 2026-12-01 | Oracle preview 2026-12-02 | First release: U.S. visa, U.S. passport 2 x 2 in, Custom (with white background copy), hero banner, face guidance, estimated checks, review checklist. |
+
+## v1.1.1
+- Editor: dragging (or arrow keys) past the photo edge now zooms in just enough for the move, so a portrait phone photo can be moved side to side in the square frame. Clamping still keeps the frame fully covered; nothing is padded or invented. Profiles unchanged.
 
 ## v1.1.0
 - Hero banner uses the owner's F1VisaExperts artwork; whole banner is a link (fixed UTM, new tab).
