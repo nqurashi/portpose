@@ -9,10 +9,9 @@
 - [x] Live deployment on Oracle Always Free A1 (163.192.193.213), preview https://163-192-193-213.sslip.io
 - [x] v1.1.0 owner feedback (Dec 2): F1VisaExperts banner artwork (whole banner clickable), navy header and footer,
   wider side margins, owner logo, contact details, webcam option on computers
-- [ ] Switch to portpose.com once GoDaddy A record @ points to 163.192.193.213, then `deploy/check-live.sh https://portpose.com`
+- [x] portpose.com live (GoDaddy A @ to 163.192.193.213, www CNAME), Let's Encrypt via Caddy, `deploy/check-live.sh https://portpose.com` all passed
 
 ## Open owner items (placeholders in code are marked)
-- DNS: owner sets GoDaddy A record @ to 163.192.193.213 (www is a CNAME to @)
 - Governing law for the Terms (not stated; owner to confirm, operator is in Katy, Texas)
 - Logo as SVG or PNG with real transparency (the supplied JPEG had a painted checkerboard; the mark was cut out by colour)
 - Real iPhone Safari and Android Chrome tester; consented or licensed test photos (A3, A7)
