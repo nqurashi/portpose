@@ -4,11 +4,14 @@ export const SITE = {
   tagline: 'Free U.S. passport and visa photo files, prepared on your device',
   description:
     'Make a U.S. visa or 2 x 2 inch passport photo file for free in your browser. Crop, check and download a JPEG. Your photo never leaves your device. No sign-up, no watermark.',
-  /** Owner-supplied operator details. Placeholders until Naeem confirms (tracked in TASKS.md). */
+  /** Owner-supplied operator and contact details (confirmed by Naeem, Dec 2 2026). */
   operator: {
     name: 'PortPose',
+    location: 'Katy, Texas, USA',
     contactEmail: 'contact@portpose.com',
-    placeholder: true,
+    whatsappDisplay: '+1 346 606 7575',
+    /** wa.me link: a normal outbound link, no WhatsApp script or widget is loaded. */
+    whatsappUrl: 'https://wa.me/13466067575',
   },
   lastRulesCheck: '2026-11-30',
 } as const;

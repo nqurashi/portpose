@@ -1,6 +1,11 @@
 @import 'tailwindcss';
 
 @theme {
+  /* Header and footer navy (matches the F1VisaExperts banner, owner request Dec 2). */
+  --color-navy-900: #0b1d3f;
+  --color-navy-800: #12295a;
+  --color-navy-700: #1c3a78;
+  --color-sky-300: #8ec5ff;
   --color-brand-800: #133d73;
   --color-brand-700: #174a8b;
   --color-brand-600: #1f5fae;
@@ -74,6 +79,10 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
+  /* Navy header and footer need a light focus ring to stay visible. */
+  .on-navy :focus-visible {
+    outline-color: #ffffff;
+  }
   ::selection {
     background: var(--color-brand-100);
   }
@@ -90,20 +99,26 @@
 }
 
 @layer components {
+  /* Side margins (owner request Dec 2): content never runs to the screen edge. */
   .container-page {
     width: 100%;
     max-width: 80rem;
     margin-inline: auto;
-    padding-inline: 1rem;
+    padding-inline: 1.25rem;
   }
-  @media (min-width: 30rem) {
+  @media (min-width: 40rem) {
     .container-page {
-      padding-inline: 1.25rem;
+      padding-inline: 2rem;
     }
   }
   @media (min-width: 64rem) {
     .container-page {
-      padding-inline: 1.5rem;
+      padding-inline: 3rem;
+    }
+  }
+  @media (min-width: 90rem) {
+    .container-page {
+      padding-inline: 4rem;
     }
   }
   .btn {
@@ -194,6 +209,13 @@
   }
   .prose-page li {
     margin-bottom: 0.375rem;
+  }
+  .prose-page ul.contact-list {
+    list-style: none;
+    padding-left: 0;
+  }
+  .prose-page ul.contact-list li {
+    margin-bottom: 0;
   }
   .prose-page a {
     color: var(--color-brand-600);

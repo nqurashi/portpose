@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ProsePage, PlaceholderNote } from '@/components/ui/ProsePage';
+import { ProsePage } from '@/components/ui/ProsePage';
+import { ContactDetails } from '@/components/ui/ContactDetails';
 import { pageMeta } from '@/lib/seo';
 import { SITE } from '@/lib/site';
 
@@ -25,13 +26,9 @@ export default function AboutPage() {
         print or mail photos.
       </p>
       <h2>Who runs PortPose</h2>
-      <p>
-        PortPose is operated by {SITE.operator.name}. Contact:{' '}
-        <a href={`mailto:${SITE.operator.contactEmail}`}>{SITE.operator.contactEmail}</a>
-      </p>
-      {SITE.operator.placeholder && (
-        <PlaceholderNote>Operator details are pending confirmation by the site owner.</PlaceholderNote>
-      )}
+      <p>PortPose is operated by {SITE.operator.name}, based in {SITE.operator.location}.</p>
+      <h2>Contact</h2>
+      <ContactDetails />
       <h2>Advertising</h2>
       <p>
         The homepage shows a labelled advertisement for F1VisaExperts.com, a separate student admissions and

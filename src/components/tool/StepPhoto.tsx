@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, ImageUp, Loader2, Lightbulb } from 'lucide-react';
 import type { Profile } from '@/lib/profiles/schema';
+import { CameraDialog } from './CameraDialog';
 
 const ACCEPT = 'image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif';
 
@@ -35,11 +36,21 @@ export function StepPhoto({
   const camRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [touch, setTouch] = useState(false);
+  const [webcam, setWebcam] = useState(false);
+  const [camOpen, setCamOpen] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(pointer: coarse)');
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reading a browser capability once after mount
     setTouch(mq.matches);
+    // Computers: offer the webcam only when the browser can use one and a camera exists.
+    // Listing device kinds does not ask for camera permission.
+    const md = typeof navigator !== 'undefined' ? navigator.mediaDevices : undefined;
+    if (!mq.matches && md?.getUserMedia && md.enumerateDevices && window.isSecureContext) {
+      md.enumerateDevices()
+        .then((ds) => setWebcam(ds.some((d) => d.kind === 'videoinput')))
+        .catch(() => setWebcam(false));
+    }
   }, []);
 
   const pick = (f: File | undefined | null) => {
@@ -76,7 +87,9 @@ export function StepPhoto({
           ) : (
             <>
               <ImageUp className="h-10 w-10 text-brand-600" aria-hidden="true" />
-              <p className="mt-3 font-semibold text-ink-900">Choose a JPEG or PNG photo</p>
+              <p className="mt-3 font-semibold text-ink-900">
+                {touch || webcam ? 'Choose a JPEG or PNG photo, or take one now' : 'Choose a JPEG or PNG photo'}
+              </p>
               <p className="mt-1 text-sm text-ink-600">
                 Up to 20 MB. {touch ? '' : 'You can also drag a photo here.'}
               </p>
@@ -85,8 +98,13 @@ export function StepPhoto({
                   <ImageUp className="h-4 w-4" aria-hidden="true" />
                   Choose photo
                 </button>
-                {touch && (
-                  <button type="button" className="btn btn-secondary" onClick={() => camRef.current?.click()}>
+                {(touch || webcam) && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => (touch ? camRef.current?.click() : setCamOpen(true))}
+                    data-testid="take-photo"
+                  >
                     <Camera className="h-4 w-4" aria-hidden="true" />
                     Take photo
                   </button>
@@ -123,6 +141,15 @@ export function StepPhoto({
               e.target.value = '';
             }}
           />
+          {camOpen && (
+            <CameraDialog
+              onClose={() => setCamOpen(false)}
+              onCapture={(f) => {
+                setCamOpen(false);
+                pick(f);
+              }}
+            />
+          )}
         </div>
         <aside className="card p-5" aria-labelledby="capture-tips">
           <h3 id="capture-tips" className="flex items-center gap-2 font-semibold text-ink-900">
