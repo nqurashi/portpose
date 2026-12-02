@@ -22,7 +22,7 @@ application, a U.S. passport printed application (2 x 2 in), or a custom size.
 - Free: no account, payment, email, watermark or ad click.
 - Photo data never leaves the device; no app storage of photo data.
 - Only orient, crop, proportional scale, small rotate, encode (plus white background in Custom).
-- Never claim approval, guarantees or scores. Check labels: Meets this check, Needs attention, Unable to assess reliably, Blocked — fix required.
+- Never claim approval, guarantees or scores. Check labels: Meets this check, Needs attention, Unable to assess reliably, Blocked: fix required.
 - Homepage hero F1VisaExperts advertisement, labelled, fixed UTM, new tab.
 - Passport label: "PortPose supplies an image file only; printing and application services are not provided."
 

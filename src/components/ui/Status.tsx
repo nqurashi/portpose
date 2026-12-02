@@ -6,7 +6,7 @@ export const STATUS_LABEL: Record<CheckStatus, string> = {
   meets: 'Meets this check',
   attention: 'Needs attention',
   unable: 'Unable to assess reliably',
-  blocked: 'Blocked — fix required',
+  blocked: 'Blocked: fix required',
 };
 
 const STYLE: Record<CheckStatus, { cls: string; Icon: typeof CheckCircle2 }> = {

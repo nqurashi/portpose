@@ -80,7 +80,8 @@ export function reducer(s: ToolState, a: ToolAction): ToolState {
     case 'makeCustomCopy': {
       // Explicit switch from a U.S. profile to Custom, keeping the pixel size and framing.
       const out = outputSize(s);
-      const next: ToolState = { ...s, profileId: 'custom', customSize: out };
+      // Keeps the framing the user already has (marked as edited so it is not auto-repositioned).
+      const next: ToolState = { ...s, profileId: 'custom', customSize: out, edited: true };
       return {
         ...next,
         transform:

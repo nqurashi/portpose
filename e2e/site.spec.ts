@@ -9,7 +9,7 @@ test.describe('site', () => {
     await page.goto('/');
     const ad = page.getByTestId('hero-ad');
     await expect(ad).toBeVisible();
-    await expect(ad).toContainText('Advertisement — F1VisaExperts.com');
+    await expect(ad).toContainText('Advertisement: F1VisaExperts.com');
     const link = ad.getByRole('link', { name: /Visit F1VisaExperts/ });
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', /noopener/);

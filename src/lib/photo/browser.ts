@@ -213,12 +213,15 @@ export function scaleTransform(t: Transform, k: number): Transform {
   return { ...t, scale: t.scale * k, tx: t.tx * k, ty: t.ty * k };
 }
 
-/** True when every pixel in the rendered output is opaque (source transparency check). */
-export function isFullyOpaque(canvas: HTMLCanvasElement): boolean {
-  const ctx = ctx2d(canvas);
-  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+/** True when every pixel is opaque (source transparency check). */
+export function allOpaque(data: Uint8ClampedArray): boolean {
   for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 255) < 250) return false;
   return true;
+}
+
+/** Reads the canvas pixels once (used for the transparency check and the estimates). */
+export function readPixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
+  return ctx2d(canvas).getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
 export function encodeCanvas(canvas: HTMLCanvasElement, quality: number): Promise<Uint8Array> {

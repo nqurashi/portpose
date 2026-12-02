@@ -14,7 +14,7 @@ export function F1Banner() {
       data-testid="hero-ad"
     >
       <p className="mb-3 inline-flex items-center rounded-sm border border-line-300 bg-white/80 px-2 py-0.5 text-[0.75rem] font-semibold tracking-wide text-ink-600">
-        Advertisement — F1VisaExperts.com
+        Advertisement: F1VisaExperts.com
       </p>
       <div className="flex items-start gap-4">
         <CapArt />

@@ -120,6 +120,9 @@
     user-select: none;
     white-space: nowrap;
   }
+  .btn svg {
+    flex-shrink: 0;
+  }
   .btn:disabled,
   .btn[aria-disabled='true'] {
     opacity: 0.5;
