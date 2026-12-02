@@ -10,7 +10,8 @@
 - [x] v1.1.0 owner feedback (Dec 2): F1VisaExperts banner artwork (whole banner clickable), navy header and footer,
   wider side margins, owner logo, contact details, webcam option on computers
 - [x] portpose.com live (GoDaddy A @ to 163.192.193.213, www CNAME), Let's Encrypt via Caddy, `deploy/check-live.sh https://portpose.com` all passed
-- [x] v1.1.1 (Dec 3): editor drag works side to side at 100 % (zoom assist keeps the frame covered)
+- [x] v1.1.1 (Dec 3): editor drag works side to side at 100 % (zoom assist keeps the frame covered), sky blue header
+  and footer, hero banner back beside the text, camera Capture waits for the first frame
 
 ## Open owner items (placeholders in code are marked)
 - Governing law for the Terms (not stated; owner to confirm, operator is in Katy, Texas)

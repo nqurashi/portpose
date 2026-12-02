@@ -19,7 +19,7 @@ export function LogoMark({ className = 'h-9 w-9' }: { className?: string }) {
   );
 }
 
-/** `inverse` is for the navy header and footer. */
+/** `inverse` renders the name in white for dark backgrounds. */
 export function Wordmark({ className = '', inverse = false }: { className?: string; inverse?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>

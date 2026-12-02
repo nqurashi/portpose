@@ -47,11 +47,24 @@ test.describe('site', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test('header and footer use the navy theme and pages keep side margins', async ({ page }) => {
+  test('hero banner sits beside the headline on wide screens and below it on phones', async ({ page }) => {
+    await page.goto('/');
+    const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    const ad = (await page.getByTestId('hero-ad').boundingBox())!;
+    const vw = page.viewportSize()!.width;
+    if (vw >= 1024) {
+      expect(ad.x).toBeGreaterThan(h1.x + h1.width - 1);
+      expect(ad.width).toBeLessThan(vw * 0.5);
+    } else {
+      expect(ad.y).toBeGreaterThan(h1.y + h1.height);
+    }
+  });
+
+  test('header and footer use the sky blue theme and pages keep side margins', async ({ page }) => {
     await page.goto('/');
     const bg = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await bg('header')).toBe('rgb(11, 29, 63)');
-    expect(await bg('footer')).toBe('rgb(11, 29, 63)');
+    expect(await bg('header')).toBe('rgb(135, 206, 235)');
+    expect(await bg('footer')).toBe('rgb(135, 206, 235)');
     const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
     expect(h1.x).toBeGreaterThanOrEqual(20);
   });

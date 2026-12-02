@@ -35,11 +35,15 @@ export function CameraDialog({ onClose, onCapture }: { onClose: () => void; onCa
         }
         streamRef.current = stream;
         const v = videoRef.current;
-        if (v) {
-          v.srcObject = stream;
-          void v.play().catch(() => undefined);
-        }
-        setState('live');
+        if (!v) return;
+        // Enable Capture only once a frame is available, so an early click is never lost.
+        const ready = () => {
+          if (!cancelled && v.videoWidth > 0) setState('live');
+        };
+        v.addEventListener('loadeddata', ready, { once: true });
+        v.srcObject = stream;
+        void v.play().catch(() => undefined);
+        if (v.readyState >= 2) ready();
       })
       .catch((e: unknown) => {
         if (cancelled) return;
