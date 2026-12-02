@@ -149,3 +149,30 @@ export function suggestTransform(
     Math.abs(clamped.ty - raw.ty) < out.h * 0.02;
   return { transform: clamped, feasible };
 }
+
+/**
+ * Pan with zoom assist. When the photo already fills the frame along an axis (for example a
+ * portrait phone photo in a square frame at 100 %), a sideways move would be clamped to zero.
+ * Instead, grow the scale (never shrink it) just enough that the requested offset stays fully
+ * covered, so the photo follows the finger and no empty area is ever shown or exported.
+ */
+export function panWithZoomAssist(t: Transform, src: Size, out: Size): Transform {
+  const fits = (s: number) => {
+    const c = clampTransform({ ...t, scale: s }, src, out);
+    return Math.abs(c.tx - t.tx) < 0.01 && Math.abs(c.ty - t.ty) < 0.01;
+  };
+  const rad = totalRadians(t);
+  const minS = minCoverScale(src, out, rad);
+  const lo0 = Math.max(t.scale, minS);
+  if (fits(lo0)) return clampTransform(t, src, out);
+  const hi0 = minS * MAX_ZOOM;
+  if (!fits(hi0)) return clampTransform({ ...t, scale: hi0 }, src, out);
+  let lo = lo0;
+  let hi = hi0;
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) hi = mid;
+    else lo = mid;
+  }
+  return clampTransform({ ...t, scale: hi }, src, out);
+}

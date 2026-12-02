@@ -24,7 +24,7 @@ export function F1Banner() {
           <source
             type="image/webp"
             srcSet="/ads/f1visaexperts-banner-800.webp 800w, /ads/f1visaexperts-banner-1600.webp 1600w"
-            sizes="(min-width: 80rem) 74rem, 100vw"
+            sizes="(min-width: 80rem) 30rem, (min-width: 64rem) 40vw, 100vw"
           />
           <img
             src="/ads/f1visaexperts-banner-1600.jpg"
@@ -37,14 +37,14 @@ export function F1Banner() {
         </picture>
         <span className="sr-only">(opens in a new tab)</span>
       </a>
-      <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-3 flex flex-col gap-3">
         <p className="text-xs text-ink-500">
           Independent service. Not affiliated with any government agency. No outcome is guaranteed.
         </p>
         <a
           href={href}
           {...REFERRAL_LINK_PROPS}
-          className="btn w-full shrink-0 border border-navy-800 bg-white text-navy-800 hover:bg-navy-800 hover:text-white sm:w-auto"
+          className="btn w-full self-start border border-navy-800 bg-white text-navy-800 hover:bg-navy-800 hover:text-white sm:w-auto"
         >
           Visit F1VisaExperts
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

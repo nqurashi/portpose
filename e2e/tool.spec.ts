@@ -111,6 +111,44 @@ test.describe('photo tool', () => {
     await expect(page.getByTestId('slider-straighten')).toHaveValue('0.5');
   });
 
+  test('portrait photo can be dragged sideways at 100 % (zoom assist, no blank area)', async ({ page }) => {
+    await page.route('**/mediapipe/**', (r) => r.abort());
+    await page.goto('/create/?format=us-visa');
+    await loadPhoto(page, 'portrait-1200x1600.jpg');
+    const area = page.getByTestId('editor-canvas');
+    await expect(area).toBeVisible();
+    const zoom = page.getByTestId('slider-zoom');
+    await expect(zoom).toHaveValue('1');
+    const box = (await area.boundingBox())!;
+    const cx = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    // vertical move fits without zooming
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx, cy + 15, { steps: 5 });
+    await page.mouse.up();
+    await expect(zoom).toHaveValue('1');
+    // sideways move zooms in just enough and the photo follows
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx - box.width * 0.1, cy, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => Number(await zoom.inputValue())).toBeGreaterThan(1.1);
+    await expect.poll(async () => Number(await zoom.inputValue())).toBeLessThan(1.4);
+    // the framed preview has no blank (white) columns at the edges
+    const edgeWhite = await page.evaluate(() => {
+      const c = document.querySelector('[data-testid="editor-canvas"] canvas') as HTMLCanvasElement;
+      const d = c.getContext('2d')!.getImageData(c.width - 2, 0, 2, c.height).data;
+      let white = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i]! > 250 && d[i + 1]! > 250 && d[i + 2]! > 250) white++;
+      return white / (d.length / 4);
+    });
+    expect(edgeWhite).toBeLessThan(0.5);
+    // export still works
+    const { bytes } = await downloadFinal(page);
+    expect(readFrameInfo(bytes)).toMatchObject({ width: 600, height: 600 });
+  });
+
   for (const [file, msg] of [
     ['image.svg', 'accepts JPEG and PNG'],
     ['corrupt.jpg', 'could not be read'],

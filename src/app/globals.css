@@ -1,11 +1,13 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Header and footer navy (matches the F1VisaExperts banner, owner request Dec 2). */
+  /* Navy: banner button and text on the sky blue header and footer. */
   --color-navy-900: #0b1d3f;
   --color-navy-800: #12295a;
   --color-navy-700: #1c3a78;
-  --color-sky-300: #8ec5ff;
+  /* Header and footer sky blue (owner request Dec 3). Text on it is navy (contrast about 9:1). */
+  --color-skyband: #87ceeb;
+  --color-skyband-line: #5fb3da;
   --color-brand-800: #133d73;
   --color-brand-700: #174a8b;
   --color-brand-600: #1f5fae;
@@ -79,9 +81,9 @@
     outline-offset: 2px;
     border-radius: 4px;
   }
-  /* Navy header and footer need a light focus ring to stay visible. */
-  .on-navy :focus-visible {
-    outline-color: #ffffff;
+  /* Sky blue header and footer use a navy focus ring so it stays visible. */
+  .on-sky :focus-visible {
+    outline-color: #0b1d3f;
   }
   ::selection {
     background: var(--color-brand-100);
