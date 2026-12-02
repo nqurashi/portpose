@@ -4,7 +4,7 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 
 | Tag | Commit | Date | Deployed | Notes |
 |---|---|---|---|---|
-| v1.1.0 | see `git rev-list -n 1 v1.1.0` | 2026-12-02 | Oracle preview (sslip.io) | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
+| v1.1.0 | d4091ad | 2026-12-02 | https://portpose.com, check-live passed 2026-12-02 | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
 | v1.0.0 | 8f8c3d0 | 2026-12-01 | Oracle preview 2026-12-02 | First release: U.S. visa, U.S. passport 2 x 2 in, Custom (with white background copy), hero banner, face guidance, estimated checks, review checklist. |
 
 ## v1.1.0
