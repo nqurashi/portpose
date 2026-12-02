@@ -27,7 +27,9 @@ test.describe('site', () => {
     await expect(cta).toBeInViewport();
   });
 
-  test('hero banner artwork is self-hosted, loaded and the whole banner links to F1VisaExperts', async ({ page }) => {
+  test('hero banner artwork is self-hosted, loaded and the whole banner links to F1VisaExperts', async ({
+    page,
+  }) => {
     await page.goto('/');
     const imgLink = page.getByTestId('hero-ad-image-link');
     await expect(imgLink).toHaveAttribute('target', '_blank');
@@ -37,7 +39,9 @@ test.describe('site', () => {
     expect(href.searchParams.get('utm_content')).toBe('home_hero');
     const img = imgLink.locator('img');
     await img.scrollIntoViewIfNeeded();
-    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+    await expect
+      .poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+      .toBeGreaterThan(0);
     const src = await img.evaluate((el: HTMLImageElement) => el.currentSrc);
     expect(new URL(src).origin).toBe(new URL(page.url()).origin);
     expect(await img.getAttribute('alt')).toMatch(/F1VisaExperts/);
@@ -60,9 +64,45 @@ test.describe('site', () => {
     }
   });
 
+  test('header share links open each network in a new tab with the PortPose link', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/');
+    const row = page.getByTestId('share-links');
+    await expect(row.getByRole('link')).toHaveCount(8);
+    const enc = encodeURIComponent('https://portpose.com/');
+    const want: Record<string, string> = {
+      whatsapp: 'https://wa.me/?text=',
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${enc}`,
+      instagram: 'https://www.instagram.com/',
+      x: `https://twitter.com/intent/tweet?url=${enc}`,
+      linkedin: `https://www.linkedin.com/sharing/share-offsite/?url=${enc}`,
+      reddit: `https://www.reddit.com/submit?url=${enc}`,
+      discord: 'https://discord.com/app',
+      snapchat: `https://www.snapchat.com/scan?attachmentUrl=${enc}`,
+    };
+    for (const [id, prefix] of Object.entries(want)) {
+      const a = page.getByTestId(`share-${id}`);
+      expect(await a.getAttribute('href')).toContain(prefix);
+      await expect(a).toHaveAttribute('target', '_blank');
+      await expect(a).toHaveAttribute('rel', /noopener/);
+    }
+    // Instagram has no web share link: the page link is copied for pasting.
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await context.route(/instagram\.com/, (r) => r.fulfill({ body: 'ok' }));
+    await page.getByTestId('share-instagram').click();
+    await expect(row.getByRole('status')).toContainText('Link copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://portpose.com/');
+  });
+
   test('header and footer use the sky blue theme and pages keep side margins', async ({ page }) => {
     await page.goto('/');
-    const bg = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    const bg = (sel: string) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await bg('header')).toBe('rgb(135, 206, 235)');
     expect(await bg('footer')).toBe('rgb(135, 206, 235)');
     const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!;

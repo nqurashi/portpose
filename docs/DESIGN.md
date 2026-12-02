@@ -7,6 +7,7 @@
 - Touch targets >= 44 px; visible focus ring (3 px brand outline, navy on the sky blue header and footer via `.on-sky`); `prefers-reduced-motion` respected.
 - Status always icon + text, never colour alone.
 - Phones: primary tool action in a sticky bottom bar; download placed directly under the preview.
+- Share row: above the sticky header, same sky blue, white 32 px tiles with navy glyphs, "Share PortPose:" ("Share:" on phones), links only (`src/components/ui/ShareLinks.tsx`).
 - Advertisement: owner-supplied F1VisaExperts banner artwork (`public/ads`, WebP 800/1600 + JPEG fallback), beside the hero text from 1024 px (about 40 % of the row), below it on phones,
   labelled `Advertisement: F1VisaExperts.com`; the whole banner and the Visit button open
   https://f1visaexperts.com/ with fixed UTM values in a new tab. Never covers Create photo; no popups or autoplay.

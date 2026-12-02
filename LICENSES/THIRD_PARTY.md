@@ -26,3 +26,6 @@ Inter font and icons are listed in [MODELS.md](MODELS.md). Development-only tool
 | [zod](https://zod.dev) | 4.6.7 | MIT |
 
 caniuse-lite (CC-BY-4.0) is build-time browser data used by Next.js; attribution: caniuse.com, Alexis Deveria.
+
+## Simple Icons (brand glyphs in the header share row)
+- Source: simple-icons 16.39.0 (https://simpleicons.org), CC0-1.0. Glyph paths copied into `src/components/ui/ShareLinks.tsx`; brand marks remain trademarks of their owners and are used only to link to their share pages.
