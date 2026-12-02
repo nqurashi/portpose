@@ -1,4 +1,5 @@
-import { ProsePage, PlaceholderNote } from '@/components/ui/ProsePage';
+import { ProsePage } from '@/components/ui/ProsePage';
+import { ContactDetails } from '@/components/ui/ContactDetails';
 import { pageMeta } from '@/lib/seo';
 import { SITE } from '@/lib/site';
 
@@ -57,13 +58,8 @@ export default function PrivacyPage() {
         its own privacy policy.
       </p>
       <h2>Contact</h2>
-      <p>
-        {SITE.operator.name}:{' '}
-        <a href={`mailto:${SITE.operator.contactEmail}`}>{SITE.operator.contactEmail}</a>
-      </p>
-      {SITE.operator.placeholder && (
-        <PlaceholderNote>Operator details are pending confirmation by the site owner.</PlaceholderNote>
-      )}
+      <p>Questions about this notice: {SITE.operator.name}, {SITE.operator.location}.</p>
+      <ContactDetails />
     </ProsePage>
   );
 }

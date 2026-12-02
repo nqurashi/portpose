@@ -1,28 +1,31 @@
-/** Original PortPose mark: a rounded frame with crop corners around a head-and-shoulders outline. */
-export function LogoMark({ className = 'h-8 w-8' }: { className?: string }) {
+/**
+ * Owner-supplied PortPose mark (teal P, Dec 2 2026), cut out of the supplied artwork
+ * with real transparency and self-hosted in public/brand. Decorative: the wordmark
+ * text next to it carries the name.
+ */
+export function LogoMark({ className = 'h-9 w-9' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="#1F5FAE" />
-      <path
-        d="M8 12V8h4M20 8h4v4M24 20v4h-4M12 24H8v-4"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <circle cx="16" cy="14" r="3.25" fill="#fff" />
-      <path d="M10.5 22.5c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5" fill="#fff" />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized asset
+    <img
+      src="/brand/portpose-mark-64.png"
+      srcSet="/brand/portpose-mark-64.png 1x, /brand/portpose-mark-128.png 2x"
+      width={36}
+      height={36}
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      className={`${className} shrink-0 scale-125`}
+    />
   );
 }
 
-export function Wordmark({ className = '' }: { className?: string }) {
+/** `inverse` is for the navy header and footer. */
+export function Wordmark({ className = '', inverse = false }: { className?: string; inverse?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <LogoMark />
-      <span className="text-[1.1875rem] font-bold tracking-tight">
-        <span className="text-ink-900">Port</span>
-        <span className="text-brand-600">Pose</span>
+      <span className={`text-[1.25rem] font-bold tracking-tight ${inverse ? 'text-white' : 'text-ink-900'}`}>
+        PortPose
       </span>
     </span>
   );

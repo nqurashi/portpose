@@ -1,4 +1,5 @@
-import { ProsePage, PlaceholderNote } from '@/components/ui/ProsePage';
+import { ProsePage } from '@/components/ui/ProsePage';
+import { ContactDetails } from '@/components/ui/ContactDetails';
 import { pageMeta } from '@/lib/seo';
 import { SITE } from '@/lib/site';
 
@@ -42,14 +43,9 @@ export default function TermsPage() {
       </p>
       <h2>Contact</h2>
       <p>
-        {SITE.operator.name}:{' '}
-        <a href={`mailto:${SITE.operator.contactEmail}`}>{SITE.operator.contactEmail}</a>
+        {SITE.operator.name}, {SITE.operator.location}.
       </p>
-      {SITE.operator.placeholder && (
-        <PlaceholderNote>
-          Operator and governing-law details are pending confirmation by the site owner.
-        </PlaceholderNote>
-      )}
+      <ContactDetails />
     </ProsePage>
   );
 }

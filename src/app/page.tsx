@@ -45,8 +45,8 @@ export default function HomePage() {
   return (
     <>
       <section className="border-b border-line-200 bg-gradient-to-b from-white to-canvas">
-        <div className="container-page grid gap-8 py-8 sm:py-12 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-12 lg:py-16">
-          <div>
+        <div className="container-page grid gap-8 py-8 sm:py-12 lg:gap-10 lg:py-14">
+          <div className="max-w-3xl">
             <p className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-[0.8125rem] font-semibold text-brand-700">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               Free photo file tool
@@ -67,7 +67,7 @@ export default function HomePage() {
                 See photo sizes
               </Link>
             </div>
-            <ul className="mt-6 grid gap-2 text-sm text-ink-700 sm:grid-cols-3 sm:gap-3">
+            <ul className="mt-6 grid gap-2 text-sm text-ink-700 sm:grid-cols-3 sm:gap-4">
               {TRUST.map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-center gap-2">
                   <Icon className="h-4 w-4 shrink-0 text-accent-700" aria-hidden="true" />

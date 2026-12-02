@@ -6,13 +6,15 @@
 - [x] M2 Face guidance, estimated checks, review checklist, child option, background tool, share fallback, result referral
 - [x] M3 Release hardening: accessibility suite and fixes, CSP and layout-shift fixes, Caddy config, release packaging,
   deploy, rollback, live checks, server bootstrap, local deployment rehearsal, notices, acceptance evidence, v1.0.0 tag
-- [ ] Live deployment on Oracle (blocked: access) then `deploy/check-live.sh https://portpose.com`
+- [x] Live deployment on Oracle Always Free A1 (163.192.193.213), preview https://163-192-193-213.sslip.io
+- [x] v1.1.0 owner feedback (Dec 2): F1VisaExperts banner artwork (whole banner clickable), navy header and footer,
+  wider side margins, owner logo, contact details, webcam option on computers
+- [ ] Switch to portpose.com once GoDaddy A record @ points to 163.192.193.213, then `deploy/check-live.sh https://portpose.com`
 
 ## Open owner items (placeholders in code are marked)
-- Oracle access, home region, free-resource visibility (live deploy, A10)
-- DNS access for portpose.com
-- Operator identity and contact for About/Privacy/Terms (`src/lib/site.ts` operator.placeholder)
-- Approved F1VisaExperts banner wording and brand assets (current copy and icon are original placeholders)
+- DNS: owner sets GoDaddy A record @ to 163.192.193.213 (www is a CNAME to @)
+- Governing law for the Terms (not stated; owner to confirm, operator is in Katy, Texas)
+- Logo as SVG or PNG with real transparency (the supplied JPEG had a painted checkerboard; the mark was cut out by colour)
 - Real iPhone Safari and Android Chrome tester; consented or licensed test photos (A3, A7)
 
 ## Needs a real device (cannot be automated here)

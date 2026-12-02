@@ -27,6 +27,35 @@ test.describe('site', () => {
     await expect(cta).toBeInViewport();
   });
 
+  test('hero banner artwork is self-hosted, loaded and the whole banner links to F1VisaExperts', async ({ page }) => {
+    await page.goto('/');
+    const imgLink = page.getByTestId('hero-ad-image-link');
+    await expect(imgLink).toHaveAttribute('target', '_blank');
+    await expect(imgLink).toHaveAttribute('rel', /noopener/);
+    const href = new URL((await imgLink.getAttribute('href'))!);
+    expect(`${href.origin}${href.pathname}`).toBe('https://f1visaexperts.com/');
+    expect(href.searchParams.get('utm_content')).toBe('home_hero');
+    const img = imgLink.locator('img');
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+    const src = await img.evaluate((el: HTMLImageElement) => el.currentSrc);
+    expect(new URL(src).origin).toBe(new URL(page.url()).origin);
+    expect(await img.getAttribute('alt')).toMatch(/F1VisaExperts/);
+    // Banner keeps its aspect ratio and fits the page width (no horizontal scroll).
+    const box = (await img.boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(1600 / 589, 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test('header and footer use the navy theme and pages keep side margins', async ({ page }) => {
+    await page.goto('/');
+    const bg = (sel: string) => page.locator(sel).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await bg('header')).toBe('rgb(11, 29, 63)');
+    expect(await bg('footer')).toBe('rgb(11, 29, 63)');
+    const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+    expect(h1.x).toBeGreaterThanOrEqual(20);
+  });
+
   test('main navigation and footer links work', async ({ page, isMobile }) => {
     await page.goto('/');
     if (isMobile) await page.getByRole('button', { name: 'Open menu' }).click();

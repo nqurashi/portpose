@@ -28,4 +28,5 @@
 ## Handoff state (v1.0.0)
 - Code complete for the v3 scope. Release gates, accessibility suite and deployment rehearsal pass (docs/acceptance/).
 - Live deploy waits for Oracle and DNS access; steps in docs/DEPLOYMENT.md.
-- Owner items: real-device tester (A7), consented photo set (A3), operator details, approved banner copy.
+- Owner items: real-device tester (A7), consented photo set (A3), GoDaddy DNS switch, governing law for Terms.
+- Owner contact (shown on site): Katy, Texas, USA; contact@portpose.com; WhatsApp +1 346 606 7575.

@@ -27,10 +27,10 @@ export function Header() {
   const isActive = (href: string) => pathname === href || pathname === href.replace(/\/$/, '');
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line-200 bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+    <header className="sticky top-0 z-40 border-b border-navy-700 bg-navy-900 text-white on-navy">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link href="/" className="rounded-md" aria-label="PortPose home">
-          <Wordmark />
+          <Wordmark inverse />
         </Link>
         <nav aria-label="Main" className="hidden md:block">
           <ul className="flex items-center gap-1">
@@ -41,8 +41,8 @@ export function Header() {
                   aria-current={isActive(item.href) ? 'page' : undefined}
                   className={`inline-flex min-h-11 items-center rounded-md px-3 text-[0.9375rem] font-medium transition-colors ${
                     isActive(item.href)
-                      ? 'bg-brand-50 text-brand-700'
-                      : 'text-ink-700 hover:bg-canvas hover:text-ink-900'
+                      ? 'bg-white/15 text-white'
+                      : 'text-white/85 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -54,7 +54,7 @@ export function Header() {
         <button
           ref={toggleRef}
           type="button"
-          className="btn btn-ghost -mr-2 px-3 md:hidden"
+          className="btn -mr-2 px-3 text-white hover:bg-white/10 md:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           onClick={() => setOpen((v) => !v)}
@@ -68,7 +68,7 @@ export function Header() {
         </button>
       </div>
       {open && (
-        <nav id="mobile-nav" aria-label="Main" className="border-t border-line-200 bg-surface md:hidden">
+        <nav id="mobile-nav" aria-label="Main" className="border-t border-navy-700 bg-navy-900 md:hidden">
           <ul className="container-page flex flex-col py-2">
             {NAV_MAIN.map((item) => (
               <li key={item.href}>
@@ -77,7 +77,7 @@ export function Header() {
                   onClick={() => setOpen(false)}
                   aria-current={isActive(item.href) ? 'page' : undefined}
                   className={`flex min-h-12 items-center rounded-md px-3 font-medium ${
-                    isActive(item.href) ? 'bg-brand-50 text-brand-700' : 'text-ink-900'
+                    isActive(item.href) ? 'bg-white/15 text-white' : 'text-white/90 hover:bg-white/10'
                   }`}
                 >
                   {item.label}
