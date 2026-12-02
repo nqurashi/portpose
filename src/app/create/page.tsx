@@ -11,8 +11,12 @@ export const metadata = pageMeta({
 
 export default function CreatePage() {
   return (
-    <Suspense fallback={<div className="container-page py-16 text-ink-600">Loading the photo tool…</div>}>
-      <CreateTool />
-    </Suspense>
+    // The tool reads ?format= in the browser, so the static HTML holds a placeholder. Reserving
+    // one screen of height keeps the footer below the fold while it loads (no layout shift).
+    <div className="min-h-[calc(100dvh-4rem)]">
+      <Suspense fallback={<div className="container-page py-16 text-ink-600">Loading the photo tool…</div>}>
+        <CreateTool />
+      </Suspense>
+    </div>
   );
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { NAV_FOOTER, NAV_MAIN, SITE } from '@/lib/site';
 import { Wordmark } from './Wordmark';
+import pkg from '../../../package.json';
 
 export function Footer() {
   return (
@@ -46,8 +47,8 @@ export function Footer() {
       </div>
       <div className="border-t border-line-200">
         <p className="container-page py-4 text-xs text-ink-500">
-          © {new Date().getFullYear()} {SITE.name}. Photo rules last checked {SITE.lastRulesCheck}. Always
-          confirm current requirements with the official source.
+          © {new Date().getFullYear()} {SITE.name}. Version {pkg.version}. Photo rules last checked{' '}
+          {SITE.lastRulesCheck}. Always confirm current requirements with the official source.
         </p>
       </div>
     </footer>

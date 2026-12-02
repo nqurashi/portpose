@@ -58,12 +58,12 @@ export default function HomePage() {
               Crop your photo to the right size, check the file, and download a JPEG. Everything runs on your
               phone or computer. Nothing is uploaded.
             </p>
-            <div className="mt-6 flex flex-col gap-3 xs:flex-row">
-              <Link href="/create/" className="btn btn-primary h-12 px-6 text-base" data-testid="hero-cta">
+            <div className="mt-6 flex flex-col gap-3 xs:flex-row xs:flex-wrap">
+              <Link href="/create/" className="btn btn-primary min-h-12 px-6 text-base" data-testid="hero-cta">
                 Create photo
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
-              <Link href="/photo-sizes/" className="btn btn-secondary h-12 px-6 text-base">
+              <Link href="/photo-sizes/" className="btn btn-secondary min-h-12 px-6 text-base">
                 See photo sizes
               </Link>
             </div>

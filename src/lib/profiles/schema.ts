@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+// The strict CSP has no 'unsafe-eval'. Without this, Zod probes `Function('')` and the
+// browser reports a blocked eval on every page that validates profiles.
+z.config({ jitless: true });
+
 export const CHECK_IDS = [
   'decodes',
   'mime',

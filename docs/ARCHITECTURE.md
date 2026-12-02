@@ -48,5 +48,13 @@ Browser ── HTTPS ──> Caddy (static files, security headers, TLS) ── 
 - User review (not measured): background, eyewear, expression, shadows, recency, no edits.
 - Labels: Meets this check, Needs attention, Unable to assess reliably, Blocked: fix required.
 
+## Release and hosting
+- `pnpm build` writes `out/` and `out/version.json` (version, tag, commit, build time, profile versions).
+- `scripts/package-release.sh` packages `site/`, `headers.caddy` (CSP hashes for that build) and `MANIFEST.sha256`.
+- On the VM, `portpose-release` verifies, carries the previous release's fingerprinted assets, switches the `current`
+  symlink atomically and reloads Caddy; rollback switches back. Full guide: [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Costs
-Target $0: Oracle Always Free VM, no paid APIs. GitHub Actions: one job per push/PR (about 5 min), read-only permissions, 3-day artifact retention.
+Target $0: Oracle Always Free VM (1 OCPU, 4 GB, 50 GB boot), Caddy with free certificates, the registrar's existing DNS,
+no paid APIs or models. GitHub Actions: one job per push or PR (about 5 min), read-only permissions, 3-day artifact
+retention, no deployment secrets. Details and limits: [DEPLOYMENT.md](DEPLOYMENT.md) section 10.

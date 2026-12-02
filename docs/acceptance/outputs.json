@@ -1,0 +1,104 @@
+{
+  "recordedAt": "2026-12-01T09:45:56.386Z",
+  "browser": "157.0.8103.38",
+  "rows": [
+    {
+      "mode": "us-visa",
+      "fixture": "portrait-1200x1600.jpg",
+      "backgroundReplaced": false,
+      "file": "portpose-us-visa-600x600.jpg",
+      "widthPx": 600,
+      "heightPx": 600,
+      "bytes": 179934,
+      "compressionRatio": 6,
+      "densityPpi": null,
+      "jfifUnits": 0,
+      "exifPresent": false,
+      "checks": {
+        "decodes": "pass",
+        "mime": "pass",
+        "dimensions": "pass",
+        "maxBytes": "pass",
+        "compressionRatio": "pass",
+        "metadata": "pass"
+      }
+    },
+    {
+      "mode": "us-passport-2in",
+      "fixture": "portrait-1200x1600.jpg",
+      "backgroundReplaced": false,
+      "file": "portpose-us-passport-2x2in-600x600.jpg",
+      "widthPx": 600,
+      "heightPx": 600,
+      "bytes": 75740,
+      "compressionRatio": 14.26,
+      "densityPpi": 300,
+      "jfifUnits": 1,
+      "exifPresent": false,
+      "checks": {
+        "decodes": "pass",
+        "mime": "pass",
+        "dimensions": "pass",
+        "density": "pass",
+        "metadata": "pass"
+      }
+    },
+    {
+      "mode": "custom",
+      "fixture": "portrait-1200x1600.jpg",
+      "backgroundReplaced": false,
+      "file": "portpose-custom-600x600.jpg",
+      "widthPx": 600,
+      "heightPx": 600,
+      "bytes": 73180,
+      "compressionRatio": 14.76,
+      "densityPpi": null,
+      "jfifUnits": 0,
+      "exifPresent": false,
+      "checks": {
+        "decodes": "pass",
+        "mime": "pass",
+        "dimensions": "pass",
+        "metadata": "pass"
+      }
+    },
+    {
+      "mode": "custom",
+      "fixture": "portrait-1200x1600.jpg",
+      "backgroundReplaced": true,
+      "file": "portpose-custom-white-background-600x600.jpg",
+      "widthPx": 600,
+      "heightPx": 600,
+      "bytes": 67468,
+      "compressionRatio": 16.01,
+      "densityPpi": null,
+      "jfifUnits": 0,
+      "exifPresent": false,
+      "checks": {
+        "decodes": "pass",
+        "mime": "pass",
+        "dimensions": "pass",
+        "metadata": "pass"
+      }
+    },
+    {
+      "mode": "custom",
+      "fixture": "portrait-exif6.jpg",
+      "backgroundReplaced": false,
+      "file": "portpose-custom-600x600.jpg",
+      "widthPx": 600,
+      "heightPx": 600,
+      "bytes": 72588,
+      "compressionRatio": 14.88,
+      "densityPpi": null,
+      "jfifUnits": 0,
+      "exifPresent": false,
+      "checks": {
+        "decodes": "pass",
+        "mime": "pass",
+        "dimensions": "pass",
+        "metadata": "pass"
+      }
+    }
+  ]
+}

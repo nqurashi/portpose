@@ -15,3 +15,17 @@
 - E2E uses `window.__PORTPOSE_E2E_MASK__` (set only by Playwright init scripts) to get a deterministic mask for
   synthetic fixtures; real segmentation was verified manually with public-domain NASA portraits kept outside the repo.
 - Spec labels containing an em dash are written with a colon (owner preference: no em dashes anywhere).
+- 2026-12-01 (M3): Zod runs with `z.config({ jitless: true })`; otherwise its `Function('')` probe is reported as a
+  blocked eval under the strict CSP (no `unsafe-eval`).
+- `scripts/serve.mjs` recomputes CSP hashes when `out/index.html` changes; a stale preview server previously blocked
+  inline scripts after a rebuild (seen in an owner Lighthouse run). Production gets `headers.caddy` per release.
+- Releases carry the previous release's own `_next/static` files so tabs opened before a switch keep working; rehearsed.
+- `/create/` reserves one screen of height while the client-only tool loads (CLS was 0.48 from the footer jumping).
+- Single-column `.grid` defaults to `minmax(0,1fr)` and body text uses `1rem` so 200 % text size does not overflow.
+- Production Caddy is the official apt package (2.11.9 at release); the Docker rehearsal pins `caddy:2.11.9-alpine`.
+- HSTS is `max-age=31536000` without includeSubDomains or preload until the owner confirms every subdomain uses HTTPS.
+
+## Handoff state (v1.0.0)
+- Code complete for the v3 scope. Release gates, accessibility suite and deployment rehearsal pass (docs/acceptance/).
+- Live deploy waits for Oracle and DNS access; steps in docs/DEPLOYMENT.md.
+- Owner items: real-device tester (A7), consented photo set (A3), operator details, approved banner copy.

@@ -21,6 +21,7 @@ export function StatusBadge({ status }: { status: CheckStatus }) {
   const { cls, Icon } = STYLE[status];
   return (
     <span
+      data-status={status}
       className={`inline-flex shrink-0 items-center gap-1 self-start sm:self-auto rounded-sm px-2 py-0.5 text-xs font-semibold ${cls}`}
     >
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />

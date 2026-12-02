@@ -38,6 +38,13 @@ export default function AboutPage() {
         visa interview preparation service. Using PortPose never requires clicking it. See the{' '}
         <Link href="/privacy/">privacy notice</Link> for what the link contains.
       </p>
+      <h2>Open-source software</h2>
+      <p>
+        PortPose is built with open-source software, including Next.js and React (MIT), MediaPipe Tasks
+        Vision with Google&apos;s Face Landmarker and Selfie Segmenter models (Apache 2.0), Zod (MIT), Lucide
+        icons (ISC) and the Inter typeface (SIL Open Font License 1.1). The models run in your browser and
+        are served from portpose.com. Full notices are kept with the PortPose source code.
+      </p>
     </ProsePage>
   );
 }

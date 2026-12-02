@@ -8,6 +8,7 @@ const config = [
     ignores: [
       '.next/**',
       'out/**',
+      'dist/**',
       'node_modules/**',
       'public/mediapipe/**',
       'playwright-report/**',

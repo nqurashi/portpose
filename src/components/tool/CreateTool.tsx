@@ -516,7 +516,6 @@ export function CreateTool() {
                   type="button"
                   className="btn btn-secondary shrink-0 px-3 sm:px-5 lg:flex-1"
                   onClick={requestNewPhoto}
-                  aria-label="Choose another photo"
                 >
                   <ImagePlus className="h-4 w-4" aria-hidden="true" />
                   <span className="sm:hidden">New photo</span>

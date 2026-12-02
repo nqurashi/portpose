@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { NAV_MAIN } from '@/lib/site';
 import { Wordmark } from './Wordmark';
@@ -10,10 +10,16 @@ import { Wordmark } from './Wordmark';
 export function Header() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    // Escape closes the menu and returns focus to the toggle (the focused link unmounts).
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      toggleRef.current?.focus();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
@@ -46,6 +52,7 @@ export function Header() {
           </ul>
         </nav>
         <button
+          ref={toggleRef}
           type="button"
           className="btn btn-ghost -mr-2 px-3 md:hidden"
           aria-expanded={open}

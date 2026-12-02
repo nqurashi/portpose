@@ -1,0 +1,46 @@
+# PortPose production Caddyfile. Install as /etc/caddy/Caddyfile (see docs/DEPLOYMENT.md).
+# Static files only: no reverse proxy, no upload endpoint, no logs of request bodies.
+#
+# The values below default to production. The local rehearsal (scripts/rehearse-deploy.sh)
+# overrides them with environment variables so the same file is tested before release.
+#   PORTPOSE_SITE   canonical site address   (default portpose.com)
+#   PORTPOSE_WWW    redirecting alias        (default www.portpose.com)
+#   PORTPOSE_BASE   release root             (default /srv/portpose)
+#   PORTPOSE_ACME_EMAIL  certificate contact (set in /etc/default/caddy, never in Git)
+{
+	email {$PORTPOSE_ACME_EMAIL}
+	# The admin API stays on localhost:2019 (Caddy default). Do not expose it.
+}
+
+{$PORTPOSE_WWW:www.portpose.com} {
+	import {$PORTPOSE_BASE:/srv/portpose}/current/headers.caddy
+	redir https://portpose.com{uri} permanent
+}
+
+{$PORTPOSE_SITE:portpose.com} {
+	root * {$PORTPOSE_BASE:/srv/portpose}/current/site
+	encode zstd gzip
+	import {$PORTPOSE_BASE:/srv/portpose}/current/headers.caddy
+
+	# Fingerprinted build assets never change: cache for a year.
+	@immutable path /_next/static/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# Models and WASM are pinned and checksummed; a week is safe and saves phone data.
+	@models path /mediapipe/*
+	header @models Cache-Control "public, max-age=604800"
+
+	# HTML, rule data and version.json are revalidated so a release switch is seen at once.
+	@revalidate not path /_next/static/* /mediapipe/*
+	header @revalidate Cache-Control "no-cache"
+
+	try_files {path} {path}/index.html {path}.html
+	file_server
+
+	handle_errors 404 {
+		import {$PORTPOSE_BASE:/srv/portpose}/current/headers.caddy
+		header Cache-Control "no-cache"
+		rewrite * /404.html
+		file_server
+	}
+}

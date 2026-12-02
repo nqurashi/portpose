@@ -13,3 +13,4 @@ next-env.d.ts
 *.key
 private-photos/
 public/mediapipe/wasm/
+dist/

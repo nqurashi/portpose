@@ -1,6 +1,6 @@
 /**
  * Single source for the site's security headers, used by the local server and
- * by scripts/gen-caddy-headers.mjs for production. Static export inlines small
+ * by scripts/gen-caddy-headers.mjs for production (deploy/Caddyfile imports the result). Static export inlines small
  * bootstrap scripts, so the CSP allows them by SHA-256 hash (computed from the
  * built HTML) instead of 'unsafe-inline'.
  */
@@ -58,6 +58,8 @@ export function contentSecurityPolicy(root, { production = false } = {}) {
 
 export function securityHeaders(root, opts = {}) {
   return {
+    // HTTPS only in production. No includeSubDomains or preload until the owner confirms every subdomain.
+    ...(opts.production ? { 'Strict-Transport-Security': 'max-age=31536000' } : {}),
     'Content-Security-Policy': contentSecurityPolicy(root, opts),
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',

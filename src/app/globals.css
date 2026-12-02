@@ -41,6 +41,11 @@
 }
 
 @layer base {
+  /* Single-column grids may shrink below their content's min width (long words, 200 % text).
+     Zero specificity, so any grid-cols-* utility still wins. */
+  :where(.grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
@@ -49,7 +54,8 @@
     background: var(--color-canvas);
     color: var(--color-ink-900);
     font-family: var(--font-sans);
-    font-size: 16px;
+    font-size: 1rem; /* respects the browser text size setting */
+    overflow-wrap: break-word;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
