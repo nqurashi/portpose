@@ -13,9 +13,11 @@
 - [x] v1.1.1 (Dec 3): editor drag works side to side at 100 % (zoom assist keeps the frame covered), sky blue header
   and footer, hero banner back beside the text, camera Capture waits for the first frame
 - [x] v1.1.2 (Dec 3): share links row in the header (8 networks), pushed straight to main and deployed (owner asked for no PR)
+- [x] v1.2.0 (Dec 3): live "Free Photos Processed" counter in the hero, starting at 4,397 (owner request)
 - [x] v1.1.3 (Dec 3): all 14 findings of the client's code and security review fixed with regression tests (see RELEASES.md)
 
 ## Open owner items (placeholders in code are marked)
+- [ ] v1.2.0: tag and deploy, then on the server run `sudo ~/portpose-deploy/server/setup-counter.sh` once (DEPLOYMENT.md section 2); check `curl -s https://portpose.com/api/photos-processed`.
 - [x] v1.1.3 live on portpose.com (Dec 3, 87372bd): SSH effective settings checked (all `no`), policy moved to `00-portpose.conf`, release manager reinstalled, check-live all passed.
 - Optional: protect `main` on GitHub and pin Actions by commit SHA.
 - Optional: signed releases (for example minisign) if anyone other than the owner will ever upload archives; today authenticity rests on the SSH upload.

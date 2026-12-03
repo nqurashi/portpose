@@ -85,6 +85,29 @@ function send(res, status, target, url) {
   stream.pipe(res);
 }
 
+/**
+ * Local stand-in for the photos-processed counter (deploy/server/portpose-counter): same path,
+ * same rules (empty POST with the event header), in memory only. PORTPOSE_COUNTER=off answers
+ * 503 so the "counter unavailable" fallback can be tested.
+ */
+const COUNTER_PATH = '/api/photos-processed';
+let localCount = 0;
+function counter(req, res) {
+  const reply = (status, payload) => {
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(payload));
+  };
+  if (process.env.PORTPOSE_COUNTER === 'off') return reply(503, { error: 'unavailable' });
+  if (req.method === 'GET' || req.method === 'HEAD') return reply(200, { count: localCount });
+  if (req.method !== 'POST') return reply(405, { error: 'method not allowed' });
+  const length = req.headers['content-length'];
+  if (req.headers['transfer-encoding'] || (length && length !== '0'))
+    return reply(413, { error: 'no body allowed' });
+  if (req.headers['x-portpose-event'] !== 'download') return reply(400, { error: 'bad request' });
+  localCount += 1;
+  return reply(200, { count: localCount });
+}
+
 // Loopback only by default. Set HOST=0.0.0.0 explicitly to preview from another device on the LAN.
 const host = process.env.HOST ?? '127.0.0.1';
 
@@ -92,6 +115,10 @@ http
   .createServer((req, res) => {
     try {
       const url = req.url ?? '/';
+      if (url === COUNTER_PATH) {
+        counter(req, res);
+        return;
+      }
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         res.writeHead(405, { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Method not allowed');

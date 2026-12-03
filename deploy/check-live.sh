@@ -54,6 +54,16 @@ for m in /mediapipe/models/face_landmarker-float16-v1.task /mediapipe/models/sel
 	[ "$code" = 200 ] && pass "model asset $m" || bad "model asset $m returned $code"
 done
 
+# Photos-processed counter: a warning, not a failure, so the static site can be released before
+# deploy/server/setup-counter.sh has run (the homepage then shows the starting figure).
+counter="$(curl -s --retry 0 "$url/api/photos-processed")"
+if grep -qE '^\{"count": ?[0-9]+\}$' <<<"$counter"; then
+	pass "photos-processed counter $counter"
+else
+	printf 'WARN  photos-processed counter not answering (run deploy/server/setup-counter.sh on the server)\n'
+fi
+[ "$(status "$url/api/other")" = 404 ] && pass "other /api/ paths 404" || bad "other /api/ path not 404"
+
 version="$(curl -s "$url/version.json")"
 commit="$(node -e 'try{console.log(JSON.parse(process.argv[1]).commit??"")}catch{console.log("")}' "$version")"
 if [ -n "$expected" ]; then

@@ -14,6 +14,8 @@ export const SITE = {
     whatsappUrl: 'https://wa.me/13466067575',
   },
   lastRulesCheck: '2026-11-30',
+  /** Last change to the privacy notice (photos processed counter added). */
+  privacyUpdated: '2026-12-03',
 } as const;
 
 export const NAV_MAIN = [

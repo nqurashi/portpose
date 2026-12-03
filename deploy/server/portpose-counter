@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""PortPose photos-processed counter. Runs on the server as a systemd service (portpose-counter.service).
+
+Stores one number: how many photos were downloaded with PortPose. It never receives photo data,
+file names, measurements or anything typed by the visitor. It keeps no logs and writes no IP
+address to disk. Rate limits are held in memory only and forgotten after the window.
+
+  GET  /api/photos-processed   -> {"count": N}
+  POST /api/photos-processed   -> adds one, returns {"count": N}
+       The request must have no body and must carry "X-PortPose-Event: download". A custom header
+       makes browsers on other sites send a CORS preflight, which this service never approves, so
+       other websites cannot raise the number from a visitor's browser.
+
+Listens on 127.0.0.1 only; Caddy proxies the single path on portpose.com (same origin, so the
+site CSP stays connect-src 'self'). Standard library only: Ubuntu ships python3, nothing to install.
+
+Environment:
+  PORTPOSE_COUNTER_STATE   state file            (default $STATE_DIRECTORY/count or ./count)
+  PORTPOSE_COUNTER_HOST    bind address           (default 127.0.0.1)
+  PORTPOSE_COUNTER_PORT    port                   (default 8787)
+  PORTPOSE_COUNTER_PER_IP  increments per client per window (default 30)
+  PORTPOSE_COUNTER_GLOBAL  increments in total per window   (default 2000)
+  PORTPOSE_COUNTER_WINDOW  window in seconds      (default 3600)
+"""
+import json
+import os
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+PATH = "/api/photos-processed"
+STATE = os.environ.get("PORTPOSE_COUNTER_STATE") or os.path.join(
+    os.environ.get("STATE_DIRECTORY", "."), "count"
+)
+HOST = os.environ.get("PORTPOSE_COUNTER_HOST", "127.0.0.1")
+PORT = int(os.environ.get("PORTPOSE_COUNTER_PORT", "8787"))
+PER_IP = int(os.environ.get("PORTPOSE_COUNTER_PER_IP", "30"))
+GLOBAL = int(os.environ.get("PORTPOSE_COUNTER_GLOBAL", "2000"))
+WINDOW = float(os.environ.get("PORTPOSE_COUNTER_WINDOW", "3600"))
+MAX_COUNT = 10**12
+
+lock = threading.Lock()
+window_start = time.monotonic()
+per_client = {}
+window_total = 0
+
+
+def read_count():
+    try:
+        with open(STATE, "r", encoding="ascii") as f:
+            value = int(f.read().strip() or "0")
+        return value if 0 <= value <= MAX_COUNT else 0
+    except (FileNotFoundError, ValueError):
+        return 0
+
+
+def write_count(value):
+    tmp = f"{STATE}.tmp"
+    with open(tmp, "w", encoding="ascii") as f:
+        f.write(f"{value}\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, STATE)
+
+
+count = read_count()
+
+
+def allow(client):
+    """True if this client may add one now. Memory only; reset every window."""
+    global window_start, window_total, per_client
+    now = time.monotonic()
+    if now - window_start >= WINDOW:
+        window_start, window_total, per_client = now, 0, {}
+    if window_total >= GLOBAL or per_client.get(client, 0) >= PER_IP:
+        return False
+    per_client[client] = per_client.get(client, 0) + 1
+    window_total += 1
+    return True
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "portpose-counter"
+    sys_version = ""
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *args):  # no request logs
+        pass
+
+    def reply(self, status, payload=None, extra=None):
+        body = json.dumps(payload if payload is not None else {}).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def client(self):
+        # Caddy sets X-Forwarded-For to the real client address; the service only listens on loopback.
+        forwarded = self.headers.get("X-Forwarded-For", "")
+        return forwarded.split(",")[0].strip() or self.client_address[0]
+
+    def do_GET(self):
+        if self.path != PATH:
+            return self.reply(404, {"error": "not found"})
+        with lock:
+            value = count
+        self.reply(200, {"count": value})
+
+    do_HEAD = do_GET
+
+    def do_POST(self):
+        global count
+        if self.path != PATH:
+            return self.reply(404, {"error": "not found"})
+        length = self.headers.get("Content-Length", "0")
+        if self.headers.get("Transfer-Encoding") or length not in ("", "0"):
+            self.close_connection = True
+            return self.reply(413, {"error": "no body allowed"})
+        if self.headers.get("X-PortPose-Event") != "download":
+            return self.reply(400, {"error": "bad request"})
+        with lock:
+            if not allow(self.client()):
+                value = count
+                limited = True
+            else:
+                limited = False
+                count = min(count + 1, MAX_COUNT)
+                value = count
+                try:
+                    write_count(value)
+                except OSError as e:
+                    print(f"portpose-counter: cannot save count: {e}", file=sys.stderr)
+        if limited:
+            return self.reply(429, {"count": value}, {"Retry-After": "60"})
+        self.reply(200, {"count": value})
+
+    def do_OPTIONS(self):
+        # Never approve cross-origin requests.
+        self.reply(405, {"error": "method not allowed"}, {"Allow": "GET, HEAD, POST"})
+
+    def _not_allowed(self):
+        self.reply(405, {"error": "method not allowed"}, {"Allow": "GET, HEAD, POST"})
+
+    do_PUT = do_DELETE = do_PATCH = _not_allowed
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    request_queue_size = 64
+
+
+def main():
+    server = Server((HOST, PORT), Handler)
+    server.timeout = 10
+    print(f"portpose-counter: listening on {HOST}:{PORT}, count {count}", flush=True)
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

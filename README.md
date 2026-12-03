@@ -2,7 +2,8 @@
 
 Free website for preparing U.S. passport and visa photo files on phones and computers (https://portpose.com).
 Users choose a format, select a photo, adjust framing, review checks and download a JPEG.
-All photo processing happens in the browser. There is no upload server, database or account.
+All photo processing happens in the browser. There is no upload server, database or account. The only
+server-side piece is a tiny photos-processed counter (one number, no photo data) shown on the homepage.
 
 ## Quick start
 

@@ -2,10 +2,13 @@
 
 ## Overview
 Next.js (App Router) static export (`output: 'export'`) served as plain files by Caddy on one Oracle Always Free
-Ampere VM. No Node server, database, API, GPU or photo endpoint. Every photo operation runs in the browser.
+Ampere VM. No Node server, database, GPU or photo endpoint. Every photo operation runs in the browser.
+The single server-side piece (owner request, Dec 3 2026) is the photos-processed counter: a standard-library
+Python service on 127.0.0.1:8787 that stores one integer, proxied by Caddy at `/api/photos-processed`.
 
 ```
 Browser ── HTTPS ──> Caddy (static files, security headers, TLS) ── out/ release directory
+                       └─ /api/photos-processed ──> portpose-counter (loopback, one number on disk)
   └─ File picker / camera -> decode (orientation once) -> ImageBitmap (memory only)
      -> transform (scale, offset, quarter turns, fine rotate; clamped so output is fully covered)
      -> canvas render from original -> JPEG quality search -> metadata strip + JFIF density
@@ -22,8 +25,23 @@ Browser ── HTTPS ──> Caddy (static files, security headers, TLS) ── 
 - `src/lib/photo/browser.ts`: decode with an orientation probe (applies EXIF exactly once), half-step downscale pyramid, shared `drawInto` for preview and export, opacity check, `toBlob` encode.
 - `src/components/tool`: pure reducer (`state.ts`) plus step components.
 
+## Photos processed counter
+- Hero shows `4397 + server count` (`src/lib/photoCounter.ts`, `src/components/home/PhotosProcessed.tsx`); the
+  static HTML carries 4,397, the client reads the count on load and every 30 s while visible, and never shows a
+  lower number than before. Unavailable or invalid answers keep the figure as it is.
+- A successful download (or share) sends one empty `POST /api/photos-processed` with `X-PortPose-Event: download`,
+  once per loaded photo (keyed on the load generation). Fire and forget: it never blocks or delays the download.
+- Server (`deploy/server/portpose-counter`, `portpose-counter.service`): GET returns `{"count": N}`; POST adds one
+  only with the event header and no body. The custom header forces a CORS preflight that is never approved, so
+  other sites cannot raise the count from a visitor's browser. In-memory limits: 30 per client and 2,000 in total
+  per hour (429 keeps the count). No request logs, no IP on disk, atomic writes, systemd sandbox (DynamicUser,
+  ProtectSystem=strict, loopback only). Tests: `pnpm test:counter`, `e2e/counter.spec.ts`.
+- Local preview and e2e: `scripts/serve.mjs` answers the same path from memory (`PORTPOSE_COUNTER=off` for 503).
+
 ## Privacy controls
 - CSP `connect-src 'self'` blocks any network transfer of photo data or model telemetry to other origins.
+- The only same-origin request that is not a static GET is the empty counter POST; e2e flags any other
+  method, any body and any unexpected query (`e2e/helpers.ts`).
 - Inline bootstrap scripts allowed by SHA-256 hashes computed from the build (`scripts/headers.mjs`), no `unsafe-inline` scripts.
 - No localStorage, IndexedDB or Cache API use for photo data (e2e asserts empty storage after a full flow).
 - Clear/choose another photo closes the ImageBitmap, frees pyramid canvases and revokes object URLs.

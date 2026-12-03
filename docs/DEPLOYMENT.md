@@ -14,6 +14,8 @@ Credentials are never in this repository. The owner keeps the Oracle login, SSH 
 | `scripts/write-version.mjs` | Writes `version.json` (version, tag, commit, build time, profile versions) after every build. |
 | `scripts/package-release.sh` | Clean tagged commit, then lint, typecheck, unit, build, e2e, then `dist/portpose-<tag>.tar.gz` with `MANIFEST.sha256`. |
 | `deploy/server/setup-server.sh` | One-time VM bootstrap (Caddy apt repo, `deploy` user, `/srv/portpose`, firewall, SSH keys only). |
+| `deploy/server/portpose-counter`, `portpose-counter.service` | Photos-processed counter (standard-library Python, 127.0.0.1:8787, one number in `/var/lib/portpose-counter/count`) and its sandboxed systemd unit. |
+| `deploy/server/setup-counter.sh` | Installs or updates the counter and the Caddyfile on an existing server (validates, keeps the old Caddyfile, reloads). |
 | `deploy/server/portpose-release` | On the server: verify, unpack, carry previous assets, switch, reload Caddy, roll back, status. |
 | `deploy/deploy.sh` | From an admin machine: upload, activate, run live checks. |
 | `deploy/rollback.sh` | One-command rollback (previous or named release), then live checks. |
@@ -52,6 +54,20 @@ ssh ubuntu@<server-ip> 'sudo sshd -T -C user=root,host=x,addr=192.0.2.1 | grep -
 ```
 
 All three must say `no`. If not: `sudo mv /etc/ssh/sshd_config.d/60-portpose.conf /etc/ssh/sshd_config.d/00-portpose.conf && sudo sshd -t && sudo systemctl reload ssh`, then check again. Also reinstall the release manager: `sudo install -m 0755 deploy/server/portpose-release /usr/local/bin/portpose-release`.
+
+### Photos-processed counter (v1.2.0, once per server)
+
+`setup-server.sh` installs it on a new server. On the existing server (bootstrapped before v1.2.0), run once:
+
+```bash
+scp -r deploy ubuntu@<server-ip>:~/portpose-deploy
+ssh ubuntu@<server-ip> 'sudo ~/portpose-deploy/server/setup-counter.sh'
+curl -s https://portpose.com/api/photos-processed      # {"count": N}
+```
+
+The script installs `/usr/local/bin/portpose-counter` and `portpose-counter.service` (DynamicUser, read-only system, loopback only), checks it answers, validates the new Caddyfile, installs it (the old one is kept as `/etc/caddy/Caddyfile.before-counter`) and reloads Caddy. Order with the site release does not matter: until the counter answers, the homepage shows the starting figure 4,397 and downloads work as before.
+
+The homepage shows 4,397 plus the stored number. Status: `systemctl status portpose-counter`. To set the stored number by hand: `sudo systemctl stop portpose-counter`, write the number to `/var/lib/private/portpose-counter/count`, start it again. Limits (in memory, per hour): 30 per client, 2,000 in total; change with `PORTPOSE_COUNTER_PER_IP` and `PORTPOSE_COUNTER_GLOBAL` in a unit drop-in.
 
 Caddy's certificates and ACME account are kept in `/var/lib/caddy` (persistent across restarts and package upgrades).
 
@@ -108,6 +124,7 @@ Caddy obtains the certificate automatically once DNS points at the VM and ports 
 |---|---|---|
 | `/_next/static/*` | `public, max-age=31536000, immutable` | File names contain a content hash. |
 | `/mediapipe/*` | `public, max-age=604800` | Pinned, checksummed models and WASM. |
+| `/api/photos-processed` | `no-store` (set by the counter) | Live number. |
 | everything else (HTML, `version.json`, sitemap) | `no-cache` | A release switch is visible on the next navigation. |
 
 Personal photo data is never cached: the app writes nothing to storage, IndexedDB or the Cache API, and there is no service worker.
@@ -132,6 +149,7 @@ Rollback is a symlink switch plus a Caddy reload: no rebuild, about one second. 
 - nosniff, Referrer-Policy, Permissions-Policy, HSTS, and no `Server` header
 - cache rules for HTML, `version.json` and fingerprinted assets
 - model and WASM files are served
+- the photos-processed counter answers (a WARN, not a failure, until `setup-counter.sh` has run) and other `/api/` paths return 404
 - the deployed commit matches
 - HTTP redirects to HTTPS, `www` redirects to the apex, and the certificate is readable
 
@@ -156,11 +174,12 @@ Results are recorded in `docs/acceptance/`. HTTPS, the `www` redirect and certif
 
 ## 9. Recovery runbook
 
-There are no customer-photo backups because PortPose never stores photos. Back up only: the release archives, `/etc/default/caddy` (certificate contact), and the administrator SSH public keys. Store them in owner-approved storage outside the VM.
+There are no customer-photo backups because PortPose never stores photos. Back up only: the release archives, `/etc/default/caddy` (certificate contact), the counter number (`/var/lib/private/portpose-counter/count`, optional) and the administrator SSH public keys. Store them in owner-approved storage outside the VM.
 
 | Situation | Action |
 |---|---|
 | A bad release is live | `deploy/rollback.sh`, then fix forward with a new tag. |
+| Counter shows only 4,397 | `systemctl status portpose-counter`, `journalctl -u portpose-counter -n 50`, then `sudo systemctl restart portpose-counter`. If the file was lost, the count restarts from 0 (the page then shows 4,397). |
 | Caddy will not start | `sudo journalctl -u caddy -n 100`; `sudo caddy validate --config /etc/caddy/Caddyfile`; if `current` is broken, `portpose-release rollback`. |
 | Certificate problem | Check DNS points at the VM and ports 80/443 are open in both the security list and iptables. Certificates are in `/var/lib/caddy`; if that directory was lost, Caddy re-issues on start (rate limits apply, so do not loop restarts). |
 | VM lost, reclaimed or corrupted | Create a new VM (section 1), run `setup-server.sh` (section 2), `deploy.sh` the last good archive, install the Caddyfile, update the DNS `A` record if the IP changed, then run `check-live.sh`. |
