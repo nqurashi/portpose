@@ -65,8 +65,24 @@ done
 netfilter-persistent save
 
 echo "== ssh: keys only"
-printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' >/etc/ssh/sshd_config.d/60-portpose.conf
-sshd -t && systemctl reload ssh
+# OpenSSH keeps the FIRST value it reads for each keyword, and Ubuntu includes
+# sshd_config.d/*.conf in name order at the top of sshd_config. A 00- prefix therefore wins
+# over images that enable passwords in 50-cloud-init.conf. Then the effective settings are
+# checked, not just the syntax, and setup stops if the policy is not in force.
+rm -f /etc/ssh/sshd_config.d/60-portpose.conf
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\n' >/etc/ssh/sshd_config.d/00-portpose.conf
+grep -qE '^[[:space:]]*Include[[:space:]]+/etc/ssh/sshd_config\.d/\*\.conf' /etc/ssh/sshd_config ||
+	{ echo "sshd_config does not include sshd_config.d/*.conf; set the policy there by hand." >&2; exit 1; }
+sshd -t
+for ctx in "" "user=root,host=example.invalid,addr=192.0.2.1" "user=deploy,host=example.invalid,addr=192.0.2.1" "user=ubuntu,host=example.invalid,addr=192.0.2.1"; do
+	effective="$(if [ -n "$ctx" ]; then sshd -T -C "$ctx"; else sshd -T; fi)"
+	for want in "passwordauthentication no" "kbdinteractiveauthentication no" "permitrootlogin no"; do
+		grep -qx "$want" <<<"$effective" ||
+			{ echo "SSH policy not effective (${ctx:-default}): expected '$want'. Check sshd_config and its Match blocks." >&2; exit 1; }
+	done
+done
+systemctl reload ssh
+echo "ssh: password, keyboard-interactive and root login are off (effective settings checked)"
 
 cat <<'NEXT'
 

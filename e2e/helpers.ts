@@ -1,15 +1,30 @@
 import type { Page } from '@playwright/test';
 
-/** Records every request whose origin differs from the site (photo data must never leave). */
-export function trackExternalRequests(page: Page, baseURL: string) {
-  const external: string[] = [];
+/** Query parameters the static site itself uses: the Next.js RSC prefetch key and the format link. */
+const FORMATS = new Set(['us-visa', 'us-passport-2in', 'custom']);
+const allowedQuery = (k: string, v: string) => k === '_rsc' || (k === 'format' && FORMATS.has(v));
+
+/**
+ * Records every request that could carry photo data off the device: any other origin, and
+ * any same-origin request that is not a plain static GET/HEAD (a method other than GET/HEAD,
+ * a request body, or an unexpected query parameter). `markers` (for example a test photo's
+ * file name) must never appear in any request URL or body. An empty array means none.
+ */
+export function trackExternalRequests(page: Page, baseURL: string, markers: string[] = []) {
+  const flagged: string[] = [];
   const origin = new URL(baseURL).origin;
   page.on('request', (r) => {
     const u = r.url();
     if (u.startsWith('data:') || u.startsWith('blob:')) return;
-    if (new URL(u).origin !== origin) external.push(u);
+    const url = new URL(u);
+    const body = r.postData() ?? '';
+    if (url.origin !== origin) flagged.push(u);
+    else if (r.method() !== 'GET' && r.method() !== 'HEAD') flagged.push(`${r.method()} ${u}`);
+    else if (body) flagged.push(`body ${u}`);
+    else if ([...url.searchParams].some(([k, v]) => !allowedQuery(k, v))) flagged.push(`query ${u}`);
+    for (const m of markers) if (u.includes(m) || body.includes(m)) flagged.push(`marker ${m} in ${u}`);
   });
-  return external;
+  return flagged;
 }
 
 /** Snapshot of application-controlled storage. */

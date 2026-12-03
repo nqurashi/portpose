@@ -4,10 +4,23 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 
 | Tag | Commit | Date | Deployed | Notes |
 |---|---|---|---|---|
+| v1.1.3 | (main) | 2026-12-03 | not deployed yet | Code and security review fixes (14 findings). |
 | v1.1.2 | (main) | 2026-12-03 | https://portpose.com | Share links in the header (WhatsApp, Facebook, Instagram, X, LinkedIn, Reddit, Discord, Snapchat). Includes v1.1.1. |
 | v1.1.1 | 783f3d0 | 2026-12-03 | not deployed alone (shipped in v1.1.2) | Editor sideways drag, sky blue header and footer, hero banner back beside the text, camera capture fix. |
 | v1.1.0 | d4091ad | 2026-12-02 | https://portpose.com, check-live passed 2026-12-02 | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
 | v1.0.0 | 8f8c3d0 | 2026-12-01 | Oracle preview 2026-12-02 | First release: U.S. visa, U.S. passport 2 x 2 in, Custom (with white background copy), hero banner, face guidance, estimated checks, review checklist. |
+
+## v1.1.3
+Fixes for the December 2 code and security review (BUG-01 to BUG-07, SEC-01 to SEC-04, OPS-01 to OPS-03) plus its coverage gaps.
+- Photo tool: a photo load or export that finishes late can no longer replace a newer photo or download; the download, preview and checks are bound to the exact state they were built from. Camera Cancel discards a capture still encoding; Capture is disabled while encoding.
+- Source opacity is checked on the original pixels before any white background is composited, and only alpha 255 passes (alpha 250 to 254 was accepted before).
+- Eye-position advice now points the right way (eyes too low: move the photo up).
+- Files over 20 MB are rejected from File.size before being read. The 100 px minimum side applies after decode to every format (HEIC included).
+- Preview server (`scripts/serve.mjs`, not production): separator-aware and symlink-aware path containment, 400 on malformed escapes instead of crashing, GET/HEAD only, binds 127.0.0.1 by default.
+- Release manager: one lock for activate, rollback and prune; archive entries limited to regular files and directories before and after extraction; manifest must list exactly the packaged files; `headers.caddy` must be the generated header block; rollback carries the outgoing release's chunks; a failed first activation leaves no `current`.
+- Server bootstrap: SSH policy in `00-portpose.conf` and verified with `sshd -T` (it was `60-`, which an earlier drop-in could override).
+- Tests: unit tests for the advice direction, opacity and limits; e2e regressions holding native callbacks for each race; a stricter privacy request check (same-origin bodies, methods, queries, file-name marker); camera tracks asserted ended; `tests/release/release-manager.test.sh` in CI.
+- Profiles unchanged.
 
 ## v1.1.2
 - Share row above the header: WhatsApp, Facebook, Instagram, X, LinkedIn, Reddit, Discord, Snapchat (owner request). Plain links in a new tab sharing https://portpose.com/; no scripts or widgets. Instagram and Discord have no web share link, so the link is copied to the clipboard and the site opens. Glyphs from Simple Icons (CC0), LinkedIn drawn as a plain "in".

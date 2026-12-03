@@ -43,7 +43,15 @@ scp -r deploy ubuntu@<server-ip>:~/portpose-deploy
 ssh ubuntu@<server-ip> 'sudo ~/portpose-deploy/server/setup-server.sh <certificate-contact-email>'
 ```
 
-This installs Caddy from its official apt repository, creates the `deploy` user (key login only, may only run `systemctl reload caddy` through sudo), creates `/srv/portpose/{releases,incoming}`, installs `portpose-release`, stores the certificate contact in `/etc/default/caddy` (root only), opens 80/443 in the host firewall before the image's REJECT rule and disables SSH password login.
+This installs Caddy from its official apt repository, creates the `deploy` user (key login only, may only run `systemctl reload caddy` through sudo), creates `/srv/portpose/{releases,incoming}`, installs `portpose-release`, stores the certificate contact in `/etc/default/caddy` (root only), opens 80/443 in the host firewall before the image's REJECT rule and disables SSH password, keyboard-interactive and root login. The SSH policy is written to `/etc/ssh/sshd_config.d/00-portpose.conf` (OpenSSH keeps the first value it reads, so it must sort before files such as `50-cloud-init.conf`), and setup stops unless `sshd -T` shows the policy in effect, including for `root`, `deploy` and `ubuntu` connections.
+
+On a server bootstrapped before v1.1.3 (policy in `60-portpose.conf`), check the effective settings once:
+
+```bash
+ssh ubuntu@<server-ip> 'sudo sshd -T -C user=root,host=x,addr=192.0.2.1 | grep -E "^(passwordauthentication|kbdinteractiveauthentication|permitrootlogin) "'
+```
+
+All three must say `no`. If not: `sudo mv /etc/ssh/sshd_config.d/60-portpose.conf /etc/ssh/sshd_config.d/00-portpose.conf && sudo sshd -t && sudo systemctl reload ssh`, then check again. Also reinstall the release manager: `sudo install -m 0755 deploy/server/portpose-release /usr/local/bin/portpose-release`.
 
 Caddy's certificates and ACME account are kept in `/var/lib/caddy` (persistent across restarts and package upgrades).
 
@@ -74,11 +82,14 @@ PORTPOSE_SSH=deploy@<server-ip> deploy/deploy.sh dist/portpose-v1.0.0.tar.gz
 
 What happens on the server (`portpose-release activate`):
 
-1. The archive is unpacked into `/srv/portpose/releases/.tmp-<name>` and rejected if any required file is missing, any symlink is present or any checksum in `MANIFEST.sha256` fails.
-2. The previous release's own fingerprinted assets (`_next/static/*`) are copied in without overwriting, so an editor opened before the switch can still load its lazy chunks. Only one release back is carried, so this never grows.
+0. An exclusive lock (`/srv/portpose/.lock`) is taken, so activate, rollback and pruning never overlap. A second deploy waits (up to 10 minutes) instead of racing.
+1. Before extraction, the archive listing is rejected if any entry is not a regular file or directory (symlinks, hard links, devices, FIFOs) or has an absolute or `..` path. It is then unpacked into a unique `/srv/portpose/releases/.tmp-<name>.XXXXXX` and rejected if any required file is missing, anything other than single-link regular files and directories is present, `MANIFEST.sha256` does not list exactly the packaged files, any checksum fails, or `headers.caddy` is not exactly the generated `header { ... }` block (no other Caddy directives, no `{placeholders}`). The staging directory is always removed on failure.
+2. The outgoing release's own fingerprinted assets (`_next/static/*`, as listed in its manifest) are copied in without overwriting, so an editor opened before the switch can still load its lazy chunks. Only manifest-listed files are carried, so this never cascades.
 3. `current` is switched atomically to the new release; `previous` points to the one before.
-4. Caddy is reloaded so it imports the new `headers.caddy` (CSP hashes for the new build). If the reload fails, the old release is restored automatically.
+4. Caddy is reloaded so it imports the new `headers.caddy` (CSP hashes for the new build). If the reload fails, the old release is restored automatically; on a first deployment the `current` pointer is removed again. Failures are recorded in `history.log` as `activate-failed`.
 5. Old releases beyond the newest five (plus current and previous) are pruned.
+
+The checksums only prove the archive is complete and unmodified since packaging; its authenticity comes from the operator uploading it over SSH from the machine that built it. Regression tests for all of the above: `bash tests/release/release-manager.test.sh` (runs in CI).
 
 `deploy.sh` then runs `deploy/check-live.sh https://portpose.com <commit>`.
 
@@ -109,7 +120,7 @@ PORTPOSE_SSH=deploy@<server-ip> deploy/rollback.sh portpose-v1.0.0 # or any kept
 ssh deploy@<server-ip> portpose-release status                      # what is live and what is kept
 ```
 
-Rollback is a symlink switch plus a Caddy reload: no rebuild, about one second. `/srv/portpose/history.log` records every switch.
+Rollback is a symlink switch plus a Caddy reload: no rebuild, about one second. It takes the same lock as activate, and first copies the outgoing release's fingerprinted assets into the target release, so tabs opened on the newer release keep working. `/srv/portpose/history.log` records every switch.
 
 ## 7. Live checks (A10)
 

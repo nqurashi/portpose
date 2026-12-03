@@ -16,6 +16,17 @@ export function CameraDialog({ onClose, onCapture }: { onClose: () => void; onCa
   const streamRef = useRef<MediaStream | null>(null);
   const [state, setState] = useState<'starting' | 'live' | 'error'>('starting');
   const [error, setError] = useState('');
+  const [capturing, setCapturing] = useState(false);
+  // False once the dialog is cancelled, closed or unmounted: a capture that finishes
+  // encoding after that is discarded instead of loading a frame the user cancelled.
+  const activeRef = useRef(true);
+  const captureGen = useRef(0);
+
+  /** Invalidate a capture whose JPEG encoding is still running. */
+  const deactivate = useCallback(() => {
+    activeRef.current = false;
+    captureGen.current++;
+  }, []);
 
   const stop = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -25,9 +36,13 @@ export function CameraDialog({ onClose, onCapture }: { onClose: () => void; onCa
   useEffect(() => {
     const dlg = dialogRef.current;
     if (dlg && !dlg.open) dlg.showModal();
+    activeRef.current = true;
     let cancelled = false;
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false,
+      })
       .then((stream) => {
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
@@ -59,35 +74,45 @@ export function CameraDialog({ onClose, onCapture }: { onClose: () => void; onCa
       });
     return () => {
       cancelled = true;
+      deactivate();
       stop();
     };
-  }, [stop]);
+  }, [stop, deactivate]);
 
   const close = () => {
+    deactivate();
     stop();
     onClose();
   };
 
   const capture = () => {
     const v = videoRef.current;
-    if (!v || !v.videoWidth) return;
+    if (capturing || !activeRef.current || !v || !v.videoWidth) return;
     const c = document.createElement('canvas');
     c.width = v.videoWidth;
     c.height = v.videoHeight;
     const ctx = c.getContext('2d');
     if (!ctx) return;
+    const gen = ++captureGen.current;
+    setCapturing(true);
     // The preview is mirrored like a mirror; the saved photo is not.
     ctx.drawImage(v, 0, 0);
-    c.toBlob(
-      (blob) => {
-        c.width = c.height = 0;
-        if (!blob) return;
-        stop();
-        onCapture(new File([blob], 'camera-photo.jpg', { type: 'image/jpeg' }));
-      },
-      'image/jpeg',
-      0.95,
-    );
+    const done = (blob: Blob | null) => {
+      c.width = c.height = 0;
+      if (!activeRef.current || gen !== captureGen.current) return; // cancelled meanwhile
+      if (!blob) {
+        setCapturing(false);
+        return;
+      }
+      activeRef.current = false;
+      stop();
+      onCapture(new File([blob], 'camera-photo.jpg', { type: 'image/jpeg' }));
+    };
+    try {
+      c.toBlob(done, 'image/jpeg', 0.95);
+    } catch {
+      done(null);
+    }
   };
 
   return (
@@ -148,7 +173,8 @@ export function CameraDialog({ onClose, onCapture }: { onClose: () => void; onCa
               type="button"
               className="btn btn-primary"
               onClick={capture}
-              disabled={state !== 'live'}
+              disabled={state !== 'live' || capturing}
+              aria-busy={capturing}
               data-testid="camera-capture"
             >
               <Camera className="h-4 w-4" aria-hidden="true" />
