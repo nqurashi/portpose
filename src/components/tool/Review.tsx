@@ -19,6 +19,9 @@ const CHECK_NAMES: Record<ExactCheck['id'], string> = {
   metadata: 'Location and camera data',
 };
 
+const retryable = (r: Extract<ExportResult, { ok: false }>) =>
+  r.reason === 'verify-failed' && !r.checks?.length;
+
 export function Review({
   profile,
   out,
@@ -108,6 +111,12 @@ export function Review({
           <h3 id="exact-checks" className="font-semibold text-ink-900">
             File checks (measured on the final JPEG)
           </h3>
+          {!result.ok && !result.checks?.length && (
+            // A failure without measured checks (transparency, size window) still carries the label.
+            <div className="mt-3" data-testid="export-blocked">
+              <StatusBadge status="blocked" />
+            </div>
+          )}
           {!result.ok && (
             <p
               role="alert"
@@ -135,12 +144,19 @@ export function Review({
               ))}
             </ul>
           )}
-          {!result.ok && (
-            <button type="button" className="btn btn-secondary mt-3" onClick={onRetry}>
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Try again
-            </button>
-          )}
+          {!result.ok &&
+            // Only a browser encoding failure can succeed on a second attempt; the other
+            // failures depend on the photo or framing, so retrying would give the same result.
+            (retryable(result) ? (
+              <button type="button" className="btn btn-secondary mt-3" onClick={onRetry}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Try again
+              </button>
+            ) : (
+              <p className="mt-3 text-sm text-ink-700" data-testid="export-fix-hint">
+                Adjust the framing, or choose another photo.
+              </p>
+            ))}
         </section>
 
         {extra}

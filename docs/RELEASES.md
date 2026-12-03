@@ -20,6 +20,7 @@ Fixes for the December 2 code and security review (BUG-01 to BUG-07, SEC-01 to S
 - Release manager: one lock for activate, rollback and prune; archive entries limited to regular files and directories before and after extraction; manifest must list exactly the packaged files; `headers.caddy` must be the generated header block; rollback carries the outgoing release's chunks; a failed first activation leaves no `current`.
 - Server bootstrap: SSH policy in `00-portpose.conf` and verified with `sshd -T` (it was `60-`, which an earlier drop-in could override).
 - Tests: unit tests for the advice direction, opacity and limits; e2e regressions holding native callbacks for each race; a stricter privacy request check (same-origin bodies, methods, queries, file-name marker); camera tracks asserted ended; `tests/release/release-manager.test.sh` in CI.
+- Follow-up audit (Dec 3): an export that fails for a reason a retry cannot fix (transparency, file size window) shows `Blocked: fix required` and a fix hint instead of a Try again button that would fail the same way. `deploy/check-live.sh` gives every request a time limit and retries, so a flaky network fails a check instead of hanging.
 - Profiles unchanged.
 
 ## v1.1.2
