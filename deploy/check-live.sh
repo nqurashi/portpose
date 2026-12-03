@@ -14,6 +14,8 @@ expected="${2:-}"
 fail=0
 pass() { printf 'ok    %s\n' "$1"; }
 bad() { printf 'FAIL  %s\n' "$1"; fail=1; }
+# Every request has a time limit and retries, so a flaky network fails a check instead of hanging.
+curl() { command curl --connect-timeout 10 --max-time 30 --retry 3 --retry-all-errors --retry-delay 2 "$@"; }
 
 status() { curl -s -o /dev/null -w '%{http_code}' "$1"; }
 header() { curl -s -D - -o /dev/null "$1" | tr -d '\r' | grep -i "^$2:" | head -1 | cut -d' ' -f2-; }
@@ -68,7 +70,7 @@ https://*)
 	[ "$loc" = "https://$host/photo-tips/" ] && pass "HTTP redirects to HTTPS" || bad "HTTP redirect went to '$loc'"
 	loc="$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.$host/faq/")"
 	[ "$loc" = "https://$host/faq/" ] && pass "www redirects to apex" || bad "www redirect went to '$loc'"
-	days="$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
+	days="$(echo | timeout 30 openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null | openssl x509 -noout -enddate 2>/dev/null | cut -d= -f2)"
 	[ -n "$days" ] && pass "certificate valid until $days" || bad "could not read certificate"
 	;;
 *) echo "info  HTTP rehearsal: HTTPS, HSTS, www and certificate checks skipped" ;;

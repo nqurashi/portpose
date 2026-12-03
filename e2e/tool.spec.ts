@@ -169,6 +169,10 @@ test.describe('photo tool', () => {
     await page.getByTestId('to-review').click();
     await expect(page.getByTestId('export-error')).toContainText('transparent');
     await expect(page.getByTestId('download')).toHaveCount(0);
+    // Labelled as blocked, with a fix hint instead of a retry that would fail the same way.
+    await expect(page.getByTestId('export-blocked')).toContainText('Blocked: fix required');
+    await expect(page.getByTestId('export-fix-hint')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   });
 
   test('visa export explains when the minimum size cannot be reached', async ({ page }) => {
@@ -177,6 +181,10 @@ test.describe('photo tool', () => {
     await page.getByTestId('to-review').click();
     await expect(page.getByTestId('export-error')).toContainText('minimum file size');
     await expect(page.getByTestId('download')).toHaveCount(0);
+    // Labelled as blocked, with a fix hint instead of a retry that would fail the same way.
+    await expect(page.getByTestId('export-blocked')).toContainText('Blocked: fix required');
+    await expect(page.getByTestId('export-fix-hint')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
   });
 
   test('editor and review fit a 320 px phone without horizontal scroll', async ({ browser }) => {
