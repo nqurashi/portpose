@@ -60,12 +60,13 @@ All three must say `no`. If not: `sudo mv /etc/ssh/sshd_config.d/60-portpose.con
 `setup-server.sh` installs it on a new server. On the existing server (bootstrapped before v1.2.0), run once:
 
 ```bash
+ssh ubuntu@<server-ip> 'rm -rf ~/portpose-deploy'   # scp -r nests into an existing folder
 scp -r deploy ubuntu@<server-ip>:~/portpose-deploy
 ssh ubuntu@<server-ip> 'sudo ~/portpose-deploy/server/setup-counter.sh'
 curl -s https://portpose.com/api/photos-processed      # {"count": N}
 ```
 
-The script installs `/usr/local/bin/portpose-counter` and `portpose-counter.service` (DynamicUser, read-only system, loopback only), checks it answers, validates the new Caddyfile, installs it (the old one is kept as `/etc/caddy/Caddyfile.before-counter`) and reloads Caddy. Order with the site release does not matter: until the counter answers, the homepage shows the starting figure 4,397 and downloads work as before.
+The script installs `/usr/local/bin/portpose-counter` and `portpose-counter.service` (DynamicUser, read-only system, loopback only), checks it answers, validates the new Caddyfile, installs it (without the `email` option when no certificate contact is set, as on the live server; the old one is kept as `/etc/caddy/Caddyfile.before-counter`) and reloads Caddy. Order with the site release does not matter: until the counter answers, the homepage shows the starting figure 4,397 and downloads work as before.
 
 The homepage shows 4,397 plus the stored number. Status: `systemctl status portpose-counter`. To set the stored number by hand: `sudo systemctl stop portpose-counter`, write the number to `/var/lib/private/portpose-counter/count`, start it again. Limits (in memory, per hour): 30 per client, 2,000 in total; change with `PORTPOSE_COUNTER_PER_IP` and `PORTPOSE_COUNTER_GLOBAL` in a unit drop-in.
 
