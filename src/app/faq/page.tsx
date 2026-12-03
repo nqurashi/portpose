@@ -42,7 +42,8 @@ export default function FaqPage() {
               name: f.q,
               acceptedAnswer: { '@type': 'Answer', text: f.a },
             })),
-          }),
+            // Escape "<" so text can never close the script element early.
+          }).replace(/</g, '\\u003c'),
         }}
       />
     </>

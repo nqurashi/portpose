@@ -16,7 +16,7 @@ pnpm typecheck    # TypeScript strict
 pnpm test         # Vitest unit tests (profiles, JPEG bytes, geometry, export, state)
 pnpm build        # static export to out/
 pnpm e2e          # Playwright against out/ (run pnpm build first)
-node scripts/serve.mjs out   # preview the static build with production-like headers
+node scripts/serve.mjs out   # preview the static build with production-like headers (127.0.0.1 only; HOST=0.0.0.0 to share on a LAN)
 ```
 
 Locally you can run e2e with the system Chrome: `PW_CHANNEL=chrome pnpm e2e`.
