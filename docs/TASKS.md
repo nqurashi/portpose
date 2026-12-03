@@ -16,7 +16,8 @@
 - [x] v1.1.3 (Dec 3): all 14 findings of the client's code and security review fixed with regression tests (see RELEASES.md)
 
 ## Open owner items (placeholders in code are marked)
-- Live server (bootstrapped before v1.1.3): confirm effective SSH settings and reinstall the release manager, see DEPLOYMENT.md section 2. Then deploy v1.1.3.
+- [x] v1.1.3 live on portpose.com (Dec 3, 87372bd): SSH effective settings checked (all `no`), policy moved to `00-portpose.conf`, release manager reinstalled, check-live all passed.
+- Optional: protect `main` on GitHub and pin Actions by commit SHA.
 - Optional: signed releases (for example minisign) if anyone other than the owner will ever upload archives; today authenticity rests on the SSH upload.
 - Governing law for the Terms (not stated; owner to confirm, operator is in Katy, Texas)
 - Logo as SVG or PNG with real transparency (the supplied JPEG had a painted checkerboard; the mark was cut out by colour)

@@ -4,7 +4,7 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 
 | Tag | Commit | Date | Deployed | Notes |
 |---|---|---|---|---|
-| v1.1.3 | (main) | 2026-12-03 | not deployed yet | Code and security review fixes (14 findings). |
+| v1.1.3 | 87372bd | 2026-12-03 | https://portpose.com, check-live passed 2026-12-03 | Code and security review fixes (14 findings). |
 | v1.1.2 | (main) | 2026-12-03 | https://portpose.com | Share links in the header (WhatsApp, Facebook, Instagram, X, LinkedIn, Reddit, Discord, Snapchat). Includes v1.1.1. |
 | v1.1.1 | 783f3d0 | 2026-12-03 | not deployed alone (shipped in v1.1.2) | Editor sideways drag, sky blue header and footer, hero banner back beside the text, camera capture fix. |
 | v1.1.0 | d4091ad | 2026-12-02 | https://portpose.com, check-live passed 2026-12-02 | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
