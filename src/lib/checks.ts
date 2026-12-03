@@ -152,7 +152,7 @@ export function estimateFindings(i: EstimateInput): Finding[] {
             ? centred
               ? 'Eyes are inside the guide band (estimate).'
               : 'Eyes are in the band, but your face is off centre. Move the photo sideways.'
-            : `Eyes are about ${f1(m.eyeFromBottomPct)}% from the bottom; aim for ${fr.eyeFromBottomMinPct} to ${fr.eyeFromBottomMaxPct}%. Move the photo ${m.eyeFromBottomPct < fr.eyeFromBottomMinPct ? 'down' : 'up'}.`,
+            : `Eyes are about ${f1(m.eyeFromBottomPct)}% from the bottom; aim for ${fr.eyeFromBottomMinPct} to ${fr.eyeFromBottomMaxPct}%. Move the photo ${m.eyeFromBottomPct < fr.eyeFromBottomMinPct ? 'up' : 'down'}.`,
         });
         break;
       }

@@ -79,6 +79,23 @@ export function readPngInfo(b: Uint8Array): PngInfo {
 }
 
 /**
+ * Size-only check that runs on File.size before any byte is read, so an oversized
+ * file is rejected without loading it into memory.
+ */
+export function checkFileSize(size: number): InputErrorCode | null {
+  if (size <= 0) return 'empty';
+  if (size > INPUT_LIMITS.maxBytes) return 'too-large-bytes';
+  return null;
+}
+
+/** Decoded-size limits, applied to every format after decode (HEIC has no header dimensions). */
+export function checkDecodedSize(w: number, h: number): InputErrorCode | null {
+  if (w * h > INPUT_LIMITS.maxPixels) return 'too-large-pixels';
+  if (Math.min(w, h) < INPUT_LIMITS.minSidePx) return 'too-small';
+  return null;
+}
+
+/**
  * Cheap checks before any expensive decode. `bytes` should contain at least the
  * file header (we pass the whole file; it is local memory only).
  */

@@ -5,13 +5,14 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowLeft, ArrowRight, ImagePlus, Loader2, ScanFace, Sparkles } from 'lucide-react';
 import { isProfileId } from '@/lib/profiles';
 import type { CheckId, ProfileId } from '@/lib/profiles/schema';
-import { checkInput, INPUT_ERROR_MESSAGES } from '@/lib/photo/input';
+import { checkDecodedSize, checkFileSize, checkInput, INPUT_ERROR_MESSAGES } from '@/lib/photo/input';
 import {
   allOpaque,
   decodePhoto,
   decodesInBrowser,
   encodeCanvas,
   readPixels,
+  releaseCanvas,
   releasePhoto,
   renderOutput,
 } from '@/lib/photo/browser';
@@ -47,6 +48,8 @@ export function CreateTool() {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [result, setResult] = useState<ExportResult | null>(null);
+  // Job key of the state the current result was built from; a result is shown only while it matches.
+  const [resultKey, setResultKey] = useState<string | null>(null);
   const [stats, setStats] = useState<ImageStats | null>(null);
   const [exporting, setExporting] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
@@ -63,21 +66,41 @@ export function CreateTool() {
   const [bgStatus, setBgStatus] = useState<BgStatus>('idle');
   const [bgError, setBgError] = useState<string | null>(null);
   const bgToken = useRef(0);
+  const [maskRev, setMaskRev] = useState(0);
+
+  // Generation counters: an async photo load or export may only change state while it is
+  // still the latest one. Older work that finishes late is discarded.
+  const loadGen = useRef(0);
+  const exportGen = useRef(0);
 
   const profile = activeProfile(state);
   const out = outputSize(state);
   const activeMask = state.backgroundReplaced ? mask : null;
 
   // Release the working photo when leaving the page.
-  useEffect(() => () => releasePhoto(bitmapRef.current), []);
+  useEffect(
+    () => () => {
+      loadGen.current++;
+      exportGen.current++;
+      releasePhoto(bitmapRef.current);
+    },
+    [],
+  );
 
   const go = useCallback((step: Step) => {
     dispatch({ type: 'goto', step });
     requestAnimationFrame(() => headingRef.current?.focus());
   }, []);
 
+  /** Invalidate any export in flight; its late result or error is ignored. */
+  const cancelExports = useCallback(() => {
+    exportGen.current++;
+    setExporting(false);
+  }, []);
+
   const discardDerived = useCallback(() => {
     bgToken.current++;
+    cancelExports();
     setMask((m) => {
       if (m) {
         m.width = 0;
@@ -88,12 +111,15 @@ export function CreateTool() {
     setBgStatus('idle');
     setBgError(null);
     setResult(null);
+    setResultKey(null);
     setStats(null);
     setDownloaded(false);
     setChecked(new Set());
-  }, []);
+  }, [cancelExports]);
 
   const clearPhoto = useCallback(() => {
+    loadGen.current++;
+    setBusy(false);
     releasePhoto(bitmapRef.current);
     bitmapRef.current = null;
     setBitmap(null);
@@ -107,10 +133,20 @@ export function CreateTool() {
 
   const onFile = useCallback(
     async (file: File) => {
+      const gen = ++loadGen.current;
+      const current = () => gen === loadGen.current;
       setPhotoError(null);
+      // Reject by size before reading, so an oversized file is never loaded into memory.
+      const sizeError = checkFileSize(file.size);
+      if (sizeError) {
+        setBusy(false);
+        setPhotoError(INPUT_ERROR_MESSAGES[sizeError]);
+        return;
+      }
       setBusy(true);
       try {
         const bytes = new Uint8Array(await file.arrayBuffer());
+        if (!current()) return;
         const check = checkInput(bytes);
         if (!check.ok) {
           setPhotoError(INPUT_ERROR_MESSAGES[check.code]);
@@ -120,12 +156,19 @@ export function CreateTool() {
         try {
           decoded = await decodePhoto(file, bytes);
         } catch {
-          setPhotoError(INPUT_ERROR_MESSAGES[check.type === 'heic' ? 'heic-unsupported' : 'decode-failed']);
+          if (current()) {
+            setPhotoError(INPUT_ERROR_MESSAGES[check.type === 'heic' ? 'heic-unsupported' : 'decode-failed']);
+          }
           return;
         }
-        if (decoded.size.w * decoded.size.h > 24_000_000) {
+        if (!current()) {
           decoded.bitmap.close();
-          setPhotoError(INPUT_ERROR_MESSAGES['too-large-pixels']);
+          return;
+        }
+        const dimError = checkDecodedSize(decoded.size.w, decoded.size.h);
+        if (dimError) {
+          decoded.bitmap.close();
+          setPhotoError(INPUT_ERROR_MESSAGES[dimError]);
           return;
         }
         releasePhoto(bitmapRef.current);
@@ -138,9 +181,9 @@ export function CreateTool() {
         dispatch({ type: 'photoLoaded', size: decoded.size });
         requestAnimationFrame(() => headingRef.current?.focus());
       } catch {
-        setPhotoError(INPUT_ERROR_MESSAGES['decode-failed']);
+        if (current()) setPhotoError(INPUT_ERROR_MESSAGES['decode-failed']);
       } finally {
-        setBusy(false);
+        if (current()) setBusy(false);
       }
     },
     [discardDerived],
@@ -218,9 +261,13 @@ export function CreateTool() {
     try {
       const m = await import('@/lib/vision/models');
       const maskCanvas = await m.segmentPerson(bitmap);
-      if (token !== bgToken.current) return; // cancelled
+      if (token !== bgToken.current) {
+        releaseCanvas(maskCanvas); // cancelled, or the photo changed meanwhile
+        return;
+      }
       const coverage = m.maskCoverage(maskCanvas);
       if (coverage < 0.03 || coverage > 0.97) {
+        releaseCanvas(maskCanvas);
         setBgStatus('failed');
         setBgError(
           'PortPose could not separate a person from the background in this photo. Your original photo is unchanged.',
@@ -228,6 +275,7 @@ export function CreateTool() {
         return;
       }
       setMask(maskCanvas);
+      setMaskRev((n) => n + 1);
       setBgStatus('ready');
       dispatch({ type: 'setBackgroundReplaced', on: true });
     } catch {
@@ -249,28 +297,67 @@ export function CreateTool() {
     dispatch({ type: 'setBackgroundReplaced', on: false });
   };
 
+  // Everything the exported bytes and the measured checks depend on. A result is shown,
+  // and a pending export is accepted, only while this key still matches.
+  const t = state.transform;
+  const jobKey = t
+    ? [
+        state.photoVersion,
+        state.profileId,
+        `${out.w}x${out.h}`,
+        state.backgroundReplaced ? `bg${maskRev}` : 'orig',
+        faceStatus,
+        t.scale,
+        t.tx,
+        t.ty,
+        t.quarterTurns,
+        t.fineDeg,
+      ].join('|')
+    : null;
+
   const runExport = useCallback(async () => {
     const bmp = bitmap;
-    if (!bmp || !state.transform) return;
+    const tf = state.transform;
+    const key = jobKey;
+    if (!bmp || !tf || !key) return;
+    const gen = ++exportGen.current;
+    const current = () => gen === exportGen.current;
+    const accept = (r: ExportResult, s: ImageStats | null = null) => {
+      setStats(s);
+      setResult(r);
+      setResultKey(key);
+    };
     setExporting(true);
     setResult(null);
+    setResultKey(null);
+    setStats(null);
     setDownloaded(false);
+    let original: HTMLCanvasElement | null = null;
+    let composed: HTMLCanvasElement | null = null;
     try {
-      const canvas = renderOutput(bmp, state.transform, out, { whiteBackgroundMask: activeMask });
-      const px = readPixels(canvas);
-      if (!allOpaque(px)) {
-        setResult({ ok: false, reason: 'policy', message: INPUT_ERROR_MESSAGES.transparent });
+      // Source opacity is validated on the original pixels, before any white background is
+      // composited, so source transparency can never be filled in silently.
+      original = renderOutput(bmp, tf, out);
+      if (!allOpaque(readPixels(original))) {
+        accept({ ok: false, reason: 'policy', message: INPUT_ERROR_MESSAGES.transparent });
         return;
       }
+      let canvas = original;
+      if (activeMask) {
+        composed = renderOutput(bmp, tf, out, { whiteBackgroundMask: activeMask });
+        canvas = composed;
+        releaseCanvas(original);
+        original = null;
+      }
+      const px = readPixels(canvas);
       // Estimates on the final rendered pixels, in the face region when known.
-      const face =
-        faces && state.photoSize ? facesInFrame(faces, state.transform, state.photoSize, out)[0] : undefined;
+      const face = faces && state.photoSize ? facesInFrame(faces, tf, state.photoSize, out)[0] : undefined;
       let region = { x: out.w * 0.25, y: out.h * 0.2, w: out.w * 0.5, h: out.h * 0.5 };
       if (face && state.photoSize) {
-        const a = sourceToOutput({ x: face.box.x, y: face.box.y }, state.transform, state.photoSize, out);
+        const a = sourceToOutput({ x: face.box.x, y: face.box.y }, tf, state.photoSize, out);
         const b = sourceToOutput(
           { x: face.box.x + face.box.w, y: face.box.y + face.box.h },
-          state.transform,
+          tf,
           state.photoSize,
           out,
         );
@@ -281,34 +368,53 @@ export function CreateTool() {
           h: Math.abs(b.y - a.y),
         };
       }
-      setStats(imageStats(px, out.w, out.h, region));
+      const measured = imageStats(px, out.w, out.h, region);
       const r = await exportJpeg(
         { profile, widthPx: out.w, heightPx: out.h, backgroundReplaced: state.backgroundReplaced },
         (q) => encodeCanvas(canvas, q),
         decodesInBrowser,
       );
-      canvas.width = 0;
-      canvas.height = 0;
-      setResult(r);
+      if (!current()) return; // a newer export, edit or photo replaced this one
+      accept(r, measured);
     } catch {
-      setResult({
+      if (!current()) return;
+      accept({
         ok: false,
         reason: 'verify-failed',
         message: 'This browser could not create the JPEG. Try again, or use another browser.',
       });
     } finally {
-      setExporting(false);
+      releaseCanvas(original);
+      releaseCanvas(composed);
+      if (current()) setExporting(false);
     }
-  }, [bitmap, state.transform, state.backgroundReplaced, state.photoSize, out, profile, activeMask, faces]);
+  }, [
+    bitmap,
+    state.transform,
+    state.backgroundReplaced,
+    state.photoSize,
+    out,
+    profile,
+    activeMask,
+    faces,
+    jobKey,
+  ]);
 
-  // Build the file whenever the review step is shown (always from the original pixels).
-  const exportKey = state.step === 'review' ? `${state.photoVersion}|${state.backgroundReplaced}` : null;
+  // Build the file whenever the review step is shown, and again if anything it depends on
+  // changes while it is shown (always from the original pixels). Leaving review cancels it.
+  const exportKey = state.step === 'review' ? jobKey : null;
   useEffect(() => {
     if (exportKey === null) return;
     const id = requestAnimationFrame(() => void runExport());
-    return () => cancelAnimationFrame(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per entry into review
+    return () => {
+      cancelAnimationFrame(id);
+      cancelExports();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per export key
   }, [exportKey]);
+
+  // Only a result built from the current state is offered for download or checked.
+  const shownResult = result && resultKey === jobKey ? result : null;
 
   const hasPhoto = !!state.photoSize && !!bitmap;
   const reachable = (s: Step) => s === 'format' || s === 'photo' || hasPhoto;
@@ -332,7 +438,7 @@ export function CreateTool() {
         }).filter((f) => FRAMING_IDS.includes(f.id))
       : [];
   const reviewFindings =
-    state.transform && state.photoSize && result
+    state.transform && state.photoSize && shownResult
       ? estimateFindings({
           profile,
           out,
@@ -534,7 +640,7 @@ export function CreateTool() {
             <Review
               profile={profile}
               out={out}
-              result={result}
+              result={shownResult}
               busy={exporting}
               onRetry={() => void runExport()}
               onDownloaded={() => setDownloaded(true)}

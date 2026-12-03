@@ -213,10 +213,21 @@ export function scaleTransform(t: Transform, k: number): Transform {
   return { ...t, scale: t.scale * k, tx: t.tx * k, ty: t.ty * k };
 }
 
-/** True when every pixel is opaque (source transparency check). */
+/**
+ * True when every pixel is fully opaque (source transparency check). Run it on a render
+ * of the original pixels without any background mask: compositing onto white would hide
+ * source transparency. Any alpha below 255 fails, since JPEG encoding would flatten it.
+ */
 export function allOpaque(data: Uint8ClampedArray): boolean {
-  for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 255) < 250) return false;
+  for (let i = 3; i < data.length; i += 4) if (data[i] !== 255) return false;
   return true;
+}
+
+/** Free a temporary canvas's backing store right away instead of waiting for GC. */
+export function releaseCanvas(c: HTMLCanvasElement | null | undefined) {
+  if (!c) return;
+  c.width = 0;
+  c.height = 0;
 }
 
 /** Reads the canvas pixels once (used for the transparency check and the estimates). */
