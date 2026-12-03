@@ -17,7 +17,8 @@
 - [x] v1.1.3 (Dec 3): all 14 findings of the client's code and security review fixed with regression tests (see RELEASES.md)
 
 ## Open owner items (placeholders in code are marked)
-- [ ] v1.2.0: tag and deploy, then on the server run `sudo ~/portpose-deploy/server/setup-counter.sh` once (DEPLOYMENT.md section 2); check `curl -s https://portpose.com/api/photos-processed`.
+- [x] v1.2.0 live on portpose.com (Dec 3, 6ab10f2): counter service running, Caddyfile updated (no email option, as before), hero shows 4,397 plus live count.
+- Optional: set a certificate contact email in `/etc/default/caddy` (empty today; Caddy renews without it).
 - [x] v1.1.3 live on portpose.com (Dec 3, 87372bd): SSH effective settings checked (all `no`), policy moved to `00-portpose.conf`, release manager reinstalled, check-live all passed.
 - Optional: protect `main` on GitHub and pin Actions by commit SHA.
 - Optional: signed releases (for example minisign) if anyone other than the owner will ever upload archives; today authenticity rests on the SSH upload.
