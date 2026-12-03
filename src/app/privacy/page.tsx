@@ -12,7 +12,7 @@ export const metadata = pageMeta({
 
 export default function PrivacyPage() {
   return (
-    <ProsePage title="Privacy notice" intro={`Last updated ${SITE.lastRulesCheck}.`}>
+    <ProsePage title="Privacy notice" intro={`Last updated ${SITE.privacyUpdated}.`}>
       <h2>Your photo stays on your device</h2>
       <p>
         When you choose a photo, your browser opens it locally. Framing, face guidance, the optional white
@@ -44,6 +44,13 @@ export default function PrivacyPage() {
         cookies. Static website files, including the models and fonts, are served from portpose.com and may be
         cached by your browser.
       </p>
+      <h2>Photos processed counter</h2>
+      <p>
+        The homepage shows how many free photos have been processed. When you download a photo, your browser
+        sends one empty request to portpose.com that adds one to that number (once per photo). The request
+        contains no photo, preview, measurement, file name, format or anything you enter. The counter stores
+        only the total. It does not record IP addresses or set cookies.
+      </p>
       <h2>Server logs</h2>
       <p>
         The web server records minimal technical information needed to deliver and protect the site (such as
@@ -58,7 +65,9 @@ export default function PrivacyPage() {
         its own privacy policy.
       </p>
       <h2>Contact</h2>
-      <p>Questions about this notice: {SITE.operator.name}, {SITE.operator.location}.</p>
+      <p>
+        Questions about this notice: {SITE.operator.name}, {SITE.operator.location}.
+      </p>
       <ContactDetails />
     </ProsePage>
   );

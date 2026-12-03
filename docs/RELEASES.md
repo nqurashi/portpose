@@ -4,11 +4,21 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 
 | Tag | Commit | Date | Deployed | Notes |
 |---|---|---|---|---|
+| v1.2.0 | (pending merge) | 2026-12-03 | not deployed yet (owner: tag, deploy, run `setup-counter.sh`) | Live "Free Photos Processed" counter in the hero (owner request). |
 | v1.1.3 | 87372bd | 2026-12-03 | https://portpose.com, check-live passed 2026-12-03 | Code and security review fixes (14 findings). |
 | v1.1.2 | (main) | 2026-12-03 | https://portpose.com | Share links in the header (WhatsApp, Facebook, Instagram, X, LinkedIn, Reddit, Discord, Snapchat). Includes v1.1.1. |
 | v1.1.1 | 783f3d0 | 2026-12-03 | not deployed alone (shipped in v1.1.2) | Editor sideways drag, sky blue header and footer, hero banner back beside the text, camera capture fix. |
 | v1.1.0 | d4091ad | 2026-12-02 | https://portpose.com, check-live passed 2026-12-02 | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
 | v1.0.0 | 8f8c3d0 | 2026-12-01 | Oracle preview 2026-12-02 | First release: U.S. visa, U.S. passport 2 x 2 in, Custom (with white background copy), hero banner, face guidance, estimated checks, review checklist. |
+
+## v1.2.0
+Owner request (Dec 3): live count of photos processed in the hero, starting at 4,397.
+- Hero: "Free Photos Processed: 4,397" plus the live count, refreshed every 30 s while the tab is visible. Shows 4,397 if the counter cannot be reached.
+- A download (or Save to Photos/share) adds one, once per loaded photo, with an empty same-origin request. No photo data, file name, format or IP is sent or stored; the download never waits for it.
+- Server: new `portpose-counter` service (Python standard library, loopback, one number on disk, in-memory rate limits, no logs) proxied by Caddy at `/api/photos-processed`; other `/api/` paths 404. Install with `deploy/server/setup-counter.sh`.
+- Privacy notice: new "Photos processed counter" section, own "Last updated" date.
+- Tests: `tests/counter/counter.test.sh` (15 checks, in CI), unit tests for the client, `e2e/counter.spec.ts`; the privacy request check allows only the empty counter POST. Verified with the real Caddyfile (Caddy 2.11.9) in Docker, including spoofed `X-Forwarded-For` being ignored.
+- Profiles unchanged.
 
 ## v1.1.3
 Fixes for the December 2 code and security review (BUG-01 to BUG-07, SEC-01 to SEC-04, OPS-01 to OPS-03) plus its coverage gaps.

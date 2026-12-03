@@ -1,5 +1,6 @@
 # PortPose production Caddyfile. Install as /etc/caddy/Caddyfile (see docs/DEPLOYMENT.md).
-# Static files only: no reverse proxy, no upload endpoint, no logs of request bodies.
+# Static files plus one proxied path: the photos-processed counter (a single number, no photo data,
+# see deploy/server/portpose-counter). No upload endpoint, no logs of request bodies.
 #
 # The values below default to production. The local rehearsal (scripts/rehearse-deploy.sh)
 # overrides them with environment variables so the same file is tested before release.
@@ -31,8 +32,20 @@
 	header @models Cache-Control "public, max-age=604800"
 
 	# HTML, rule data and version.json are revalidated so a release switch is seen at once.
-	@revalidate not path /_next/static/* /mediapipe/*
+	@revalidate not path /_next/static/* /mediapipe/* /api/*
 	header @revalidate Cache-Control "no-cache"
+
+	# Photos-processed counter: loopback service, one path, empty requests only.
+	handle /api/photos-processed {
+		request_body {
+			max_size 1KB
+		}
+		reverse_proxy 127.0.0.1:8787
+	}
+	# Any other /api/ path does not exist.
+	handle /api/* {
+		error 404
+	}
 
 	try_files {path} {path}/index.html {path}.html
 	file_server

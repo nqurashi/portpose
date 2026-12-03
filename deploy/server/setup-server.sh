@@ -3,7 +3,7 @@
 # Run as root from a checkout of the repository:  sudo deploy/server/setup-server.sh you@example.com
 #
 # Installs Caddy from its official apt repository, creates the `deploy` user and the
-# /srv/portpose release layout, installs the release manager, opens ports 80/443 in the
+# /srv/portpose release layout, installs the release manager and the photos-processed counter, opens ports 80/443 in the
 # host firewall and disables SSH password login. It does not touch Oracle networking
 # (security list rules are set in the Oracle console, see docs/DEPLOYMENT.md).
 set -euo pipefail
@@ -17,7 +17,7 @@ export DEBIAN_FRONTEND=noninteractive
 # Answer iptables-persistent's install questions up front (save current rules).
 printf 'iptables-persistent iptables-persistent/autosave_v4 boolean true\niptables-persistent iptables-persistent/autosave_v6 boolean true\n' | debconf-set-selections
 apt-get update
-apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl gnupg unattended-upgrades netfilter-persistent iptables-persistent
+apt-get install -y debian-keyring debian-archive-keyring apt-transport-https curl gnupg unattended-upgrades netfilter-persistent iptables-persistent python3
 if ! command -v caddy >/dev/null; then
 	curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 	curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' >/etc/apt/sources.list.d/caddy-stable.list
@@ -37,6 +37,12 @@ install -d -m 0755 -o deploy -g deploy /srv/portpose /srv/portpose/releases /srv
 install -m 0755 "$here/portpose-release" /usr/local/bin/portpose-release
 install -m 0440 "$here/sudoers-portpose" /etc/sudoers.d/portpose
 visudo -cf /etc/sudoers.d/portpose
+
+echo "== photos-processed counter (loopback only, one number on disk)"
+install -m 0755 "$here/portpose-counter" /usr/local/bin/portpose-counter
+install -m 0644 "$here/portpose-counter.service" /etc/systemd/system/portpose-counter.service
+systemctl daemon-reload
+systemctl enable --now portpose-counter
 
 echo "== caddy"
 install -d /etc/systemd/system/caddy.service.d

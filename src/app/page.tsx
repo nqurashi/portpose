@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { F1Banner } from '@/components/home/F1Banner';
 import { FormatCards } from '@/components/home/FormatCards';
+import { PhotosProcessed } from '@/components/home/PhotosProcessed';
 import { pageMeta } from '@/lib/seo';
 import { SITE } from '@/lib/site';
 
@@ -59,7 +60,11 @@ export default function HomePage() {
               phone or computer. Nothing is uploaded.
             </p>
             <div className="mt-6 flex flex-col gap-3 xs:flex-row xs:flex-wrap">
-              <Link href="/create/" className="btn btn-primary min-h-12 px-6 text-base" data-testid="hero-cta">
+              <Link
+                href="/create/"
+                className="btn btn-primary min-h-12 px-6 text-base"
+                data-testid="hero-cta"
+              >
                 Create photo
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
@@ -67,6 +72,7 @@ export default function HomePage() {
                 See photo sizes
               </Link>
             </div>
+            <PhotosProcessed />
             <ul className="mt-6 grid gap-2 text-sm text-ink-700 sm:grid-cols-3 sm:gap-3">
               {TRUST.map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-center gap-2">

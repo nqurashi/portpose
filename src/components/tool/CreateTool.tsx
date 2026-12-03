@@ -21,6 +21,7 @@ import { sourceToOutput, suggestTransform } from '@/lib/photo/geometry';
 import { imageStats, type ImageStats } from '@/lib/photo/analysis';
 import { estimateFindings, facesInFrame } from '@/lib/checks';
 import type { FaceGeometry } from '@/lib/vision/face';
+import { recordPhotoProcessed } from '@/lib/photoCounter';
 import { activeProfile, initialState, outputSize, reducer, type Step } from './state';
 import { Stepper } from './Stepper';
 import { ModeBar } from './ModeBar';
@@ -72,6 +73,8 @@ export function CreateTool() {
   // still the latest one. Older work that finishes late is discarded.
   const loadGen = useRef(0);
   const exportGen = useRef(0);
+  /** Load generation already counted for the homepage figure: each loaded photo counts once. */
+  const countedLoad = useRef(-1);
 
   const profile = activeProfile(state);
   const out = outputSize(state);
@@ -643,7 +646,13 @@ export function CreateTool() {
               result={shownResult}
               busy={exporting}
               onRetry={() => void runExport()}
-              onDownloaded={() => setDownloaded(true)}
+              onDownloaded={() => {
+                setDownloaded(true);
+                if (bitmapRef.current && countedLoad.current !== loadGen.current) {
+                  countedLoad.current = loadGen.current;
+                  recordPhotoProcessed();
+                }
+              }}
               extra={
                 <>
                   {state.backgroundReplaced && (

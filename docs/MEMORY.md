@@ -23,6 +23,10 @@
 - `/create/` reserves one screen of height while the client-only tool loads (CLS was 0.48 from the footer jumping).
 - Single-column `.grid` defaults to `minmax(0,1fr)` and body text uses `1rem` so 200 % text size does not overflow.
 - Production Caddy is the official apt package (2.11.9 at release); the Docker rehearsal pins `caddy:2.11.9-alpine`.
+- 2026-12-03 (v1.2.0): owner asked for a live photos-processed count from 4,397. A global live number needs server
+  state, so one loopback counter service was added (Python stdlib, Ubuntu ships python3; no Node on the server).
+  Same origin keeps CSP `connect-src 'self'`. Counts once per loaded photo on download or share. Base 4,397 lives
+  in `src/lib/photoCounter.ts`; the server stores only increments.
 - HSTS is `max-age=31536000` without includeSubDomains or preload until the owner confirms every subdomain uses HTTPS.
 
 ## Handoff state (v1.0.0)
