@@ -3,6 +3,9 @@
 # Run as root on the server from a checkout of the repository (safe to run again):
 #   sudo deploy/server/setup-counter.sh
 #
+# Copy the deploy folder fresh first, or scp nests it inside an existing copy:
+#   ssh <host> 'rm -rf ~/portpose-deploy' && scp -r deploy <host>:~/portpose-deploy
+#
 # 1. Installs /usr/local/bin/portpose-counter and portpose-counter.service, starts it and checks it
 #    answers on 127.0.0.1:8787.
 # 2. Validates deploy/Caddyfile, installs it as /etc/caddy/Caddyfile (the old one is kept as
@@ -26,11 +29,17 @@ curl -fsS --max-time 2 http://127.0.0.1:8787/api/photos-processed >/dev/null ||
 	{ echo "counter did not start: journalctl -u portpose-counter" >&2; exit 1; }
 
 echo "== caddy"
-install -m 0644 "$here/../Caddyfile" /etc/caddy/Caddyfile.portpose
 set -a
 # shellcheck disable=SC1091
 [ -f /etc/default/caddy ] && . /etc/default/caddy
 set +a
+install -m 0644 "$here/../Caddyfile" /etc/caddy/Caddyfile.portpose
+# No certificate contact set (/etc/default/caddy empty): drop the email option, as on the live
+# server. Caddy still obtains and renews certificates without it.
+if [ -z "${PORTPOSE_ACME_EMAIL:-}" ]; then
+	sed -i '/^[[:space:]]*email {\$PORTPOSE_ACME_EMAIL}[[:space:]]*$/d' /etc/caddy/Caddyfile.portpose
+	echo "No PORTPOSE_ACME_EMAIL set: certificate contact email left out of the Caddyfile."
+fi
 caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile.portpose
 [ -f /etc/caddy/Caddyfile ] && cp -p /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before-counter
 cp /etc/caddy/Caddyfile.portpose /etc/caddy/Caddyfile
