@@ -28,6 +28,7 @@ pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
 pnpm test
+pnpm test:release
 RELEASE_TAG="$release_tag" pnpm build
 if [ "${SKIP_E2E:-}" != "1" ]; then pnpm e2e; fi
 

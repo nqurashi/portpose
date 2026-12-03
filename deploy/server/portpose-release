@@ -13,10 +13,14 @@
 #   previous -> releases/<name>      release that was active before the last switch
 #   history.log                      one line per switch: UTC time, action, release
 #
-# Existing browser tabs: fingerprinted assets from the previous release (_next/static) are
-# copied into the new release (never overwriting), so an editor opened before a switch can
-# still load its lazy chunks. Only the previous release's own files are carried, so the
-# carried set never grows across releases.
+# Existing browser tabs: on every switch (activate or rollback) the outgoing release's own
+# fingerprinted assets (_next/static, as listed in its manifest) are copied into the incoming
+# release (never overwriting), so an editor opened before the switch can still load its lazy
+# chunks. Only manifest-listed files are carried, so a carried set never cascades.
+#
+# Safety: activate, rollback and pruning run under one exclusive lock ($BASE/.lock), so
+# overlapping deploys are serialized. A release archive may contain only regular files and
+# directories with safe relative names, and MANIFEST.sha256 must list exactly its files.
 set -euo pipefail
 
 BASE="${PORTPOSE_BASE:-/srv/portpose}"
@@ -28,6 +32,33 @@ log() { echo "portpose-release: $*"; }
 
 reload_caddy() { bash -c "$RELOAD_CMD"; }
 
+# Serialize every state-changing command. Held until the script exits.
+take_lock() {
+	mkdir -p "$BASE"
+	exec 9>"$BASE/.lock"
+	flock -w "${PORTPOSE_LOCK_WAIT:-600}" 9 || die "another deploy or rollback is still running"
+}
+
+# Copy the fingerprinted assets listed in release $1's manifest into directory $2 (never
+# overwriting) and record them in $2/CARRIED.txt.
+carry_assets() {
+	local from="$1" dest="$2" carried=0 rel
+	[ -n "$from" ] && [ -f "$BASE/releases/$from/MANIFEST.sha256" ] || return 0
+	while IFS= read -r rel; do
+		case "$rel" in */../* | ../* | */..) continue ;; esac
+		if [ ! -e "$dest/$rel" ] && [ -f "$BASE/releases/$from/$rel" ] && [ ! -L "$BASE/releases/$from/$rel" ]; then
+			mkdir -p "$(dirname "$dest/$rel")"
+			cp -p "$BASE/releases/$from/$rel" "$dest/$rel"
+			echo "$rel" >>"$dest/CARRIED.txt"
+			carried=$((carried + 1))
+		fi
+	done < <(manifest_paths "$BASE/releases/$from/MANIFEST.sha256" | grep '^site/_next/static/' || true)
+	log "carried $carried asset(s) from $from"
+}
+
+# File paths listed in a sha256sum manifest, one per line.
+manifest_paths() { sed -E 's/^[0-9a-f]{64} [ *]//' "$1"; }
+
 switch_to() {
 	local name="$1" action="$2" old=""
 	[ -d "$BASE/releases/$name/site" ] || die "release not found: $name"
@@ -35,12 +66,16 @@ switch_to() {
 	ln -sfn "releases/$name" "$BASE/.current.new"
 	mv -Tf "$BASE/.current.new" "$BASE/current"
 	if ! reload_caddy; then
-		log "Caddy reload failed; restoring ${old:-nothing}"
+		log "Caddy reload failed; restoring ${old:-the empty state}"
 		if [ -n "$old" ]; then
 			ln -sfn "releases/$old" "$BASE/.current.new"
 			mv -Tf "$BASE/.current.new" "$BASE/current"
-			reload_caddy || true
+			reload_caddy || log "WARNING: reload after restoring $old also failed; check Caddy now"
+		else
+			# First activation: there was no active release, so leave none behind.
+			rm -f -- "$BASE/current"
 		fi
+		printf '%s %s-failed %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$action" "$name" >>"$BASE/history.log"
 		die "switch to $name failed"
 	fi
 	if [ -n "$old" ] && [ "$old" != "$name" ]; then
@@ -72,52 +107,96 @@ prune() {
 	done < <(find "$BASE/releases" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %p\n' | sort -rn | cut -d' ' -f2-)
 }
 
+# Reject archive entries that are not plain files or directories, or whose names are
+# absolute or climb out with "..", before anything is extracted.
+check_archive() {
+	local tarball="$1" bad
+	bad="$(tar -tvzf "$tarball" | awk '!f && substr($0, 1, 1) != "-" && substr($0, 1, 1) != "d" { print; f = 1 }')" ||
+		die "cannot read $tarball"
+	[ -z "$bad" ] || die "only regular files and directories are allowed in a release: $bad"
+	bad="$(tar -tzf "$tarball" | awk '!f && (/^\// || /(^|\/)\.\.(\/|$)/) { print; f = 1 }')" || die "cannot read $tarball"
+	[ -z "$bad" ] || die "unsafe path in release: $bad"
+}
+
+# After extraction: still only regular files (single link) and directories, and the manifest
+# must list exactly the packaged files before its checksums are trusted.
+verify_tree() {
+	local dir="$1" bad
+	bad="$(find "$dir" ! -type f ! -type d -print -quit)"
+	[ -z "$bad" ] || die "only regular files and directories are allowed in a release: ${bad#"$dir"/}"
+	bad="$(find "$dir" -type f -links +1 -print -quit)"
+	[ -z "$bad" ] || die "hard links are not allowed in a release: ${bad#"$dir"/}"
+	bad="$(grep -nvE '^[0-9a-f]{64} [ *][^/]' "$dir/MANIFEST.sha256" | head -n 1 || true)"
+	[ -z "$bad" ] || die "malformed MANIFEST.sha256 line: $bad"
+	if ! diff -q \
+		<(cd "$dir" && find . -type f ! -path ./MANIFEST.sha256 | sed 's|^\./||' | LC_ALL=C sort) \
+		<(manifest_paths "$dir/MANIFEST.sha256" | LC_ALL=C sort) >/dev/null; then
+		die "MANIFEST.sha256 does not list exactly the packaged files"
+	fi
+	(cd "$dir" && sha256sum --quiet --strict -c MANIFEST.sha256) || die "checksum mismatch"
+	verify_headers "$dir/headers.caddy"
+}
+
+# headers.caddy is imported into the live Caddy config, so accept only the exact shape that
+# scripts/gen-caddy-headers.mjs writes: comments, one `header {` block of quoted values
+# without braces (no Caddy placeholders such as {env.*}), `-Server` and `}`.
+verify_headers() {
+	awk '
+		/^#/ { next }
+		NR > 0 && !open && $0 == "header {" && !seen { open = 1; seen = 1; next }
+		open && /^\t[A-Za-z][A-Za-z-]* "[^"{}\\]*"$/ { next }
+		open && $0 == "\t-Server" { next }
+		open && $0 == "}" { open = 0; next }
+		{ bad = 1; exit }
+		END { exit (bad || open || !seen) }
+	' "$1" || die "headers.caddy is not a generated header block"
+}
+
+TMP_DIR=""
+cleanup_tmp() { if [ -n "$TMP_DIR" ]; then rm -rf -- "$TMP_DIR"; fi; }
+trap cleanup_tmp EXIT
+
 activate() {
-	local tarball="$1" name tmp prev
+	local tarball="$1" name tmp
 	[ -f "$tarball" ] || die "no such file: $tarball"
 	name="$(basename "$tarball" .tar.gz)"
 	[[ "$name" =~ ^portpose-[A-Za-z0-9._-]+$ ]] || die "unexpected release name: $name"
+	take_lock
 	[ -e "$BASE/releases/$name" ] && die "release already exists: $name (use rollback to switch to it)"
+	check_archive "$tarball"
 
 	mkdir -p "$BASE/releases"
-	tmp="$BASE/releases/.tmp-$name"
-	rm -rf -- "$tmp"
-	mkdir -p "$tmp"
+	tmp="$(mktemp -d "$BASE/releases/.tmp-$name.XXXXXX")"
+	TMP_DIR="$tmp"
 	tar -xzf "$tarball" -C "$tmp" --no-same-owner --no-same-permissions
 
 	# Reject anything unexpected before it can be served.
 	for f in MANIFEST.sha256 headers.caddy site/index.html site/404.html site/version.json; do
-		[ -f "$tmp/$f" ] || { rm -rf -- "$tmp"; die "missing $f in $name"; }
+		[ -f "$tmp/$f" ] || die "missing $f in $name"
 	done
-	if find "$tmp" -type l | grep -q .; then rm -rf -- "$tmp"; die "symlinks are not allowed in a release"; fi
-	(cd "$tmp" && sha256sum --quiet --strict -c MANIFEST.sha256) || { rm -rf -- "$tmp"; die "checksum mismatch in $name"; }
+	verify_tree "$tmp"
 	log "verified $(wc -l <"$tmp/MANIFEST.sha256") files"
 
-	# Carry the previous release's own fingerprinted assets for tabs opened before the switch.
-	prev="$(current_name)"
-	if [ -n "$prev" ] && [ -f "$BASE/releases/$prev/MANIFEST.sha256" ]; then
-		local carried=0 rel
-		while IFS= read -r rel; do
-			if [ ! -e "$tmp/$rel" ] && [ -f "$BASE/releases/$prev/$rel" ]; then
-				mkdir -p "$(dirname "$tmp/$rel")"
-				cp -p "$BASE/releases/$prev/$rel" "$tmp/$rel"
-				echo "$rel" >>"$tmp/CARRIED.txt"
-				carried=$((carried + 1))
-			fi
-		done < <(awk '{ $1=""; sub(/^ +\*?/, ""); print }' "$BASE/releases/$prev/MANIFEST.sha256" | grep '^site/_next/static/' || true)
-		log "carried $carried asset(s) from $prev"
-	fi
+	# Carry the active release's own fingerprinted assets for tabs opened before the switch.
+	carry_assets "$(current_name)" "$tmp"
 
 	chmod -R a+rX "$tmp"
 	mv -T "$tmp" "$BASE/releases/$name"
+	TMP_DIR=""
 	switch_to "$name" activate
 	prune
 }
 
 rollback() {
-	local target="${1:-$(previous_name)}"
+	take_lock
+	local target="${1:-$(previous_name)}" from
 	[ -n "$target" ] || die "no previous release recorded; pass a release name (see status)"
-	[ "$target" != "$(current_name)" ] || die "$target is already active"
+	[[ "$target" =~ ^portpose-[A-Za-z0-9._-]+$ ]] || die "unexpected release name: $target"
+	from="$(current_name)"
+	[ "$target" != "$from" ] || die "$target is already active"
+	[ -d "$BASE/releases/$target/site" ] || die "release not found: $target"
+	# Tabs opened on the outgoing release keep their lazy chunks after rolling back.
+	carry_assets "$from" "$BASE/releases/$target"
 	switch_to "$target" rollback
 }
 
