@@ -4,7 +4,7 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 
 | Tag | Commit | Date | Deployed | Notes |
 |---|---|---|---|---|
-| v1.3.0 | (PR) | 2026-12-04 | not yet deployed | Automatic photo validation: U.S. downloads locked until every required check passes (owner policy, Dec 3). |
+| v1.3.0 | c48731f | 2026-12-04 | https://portpose.com, deployed 2026-12-04; version.json and Permissions-Policy verified by hand after two flaky live-check requests (intermittent connection loss on the path to the VM, server healthy) | Automatic photo validation: U.S. downloads locked until every required check passes (owner policy, Dec 3). |
 | v1.2.0 | 6ab10f2 | 2026-12-03 | https://portpose.com, counter installed (setup-counter.sh, PR #11), checks passed 2026-12-03 | Live "Free Photos Processed" counter in the hero (owner request). |
 | v1.1.3 | 87372bd | 2026-12-03 | https://portpose.com, check-live passed 2026-12-03 | Code and security review fixes (14 findings). |
 | v1.1.2 | (main) | 2026-12-03 | https://portpose.com | Share links in the header (WhatsApp, Facebook, Instagram, X, LinkedIn, Reddit, Discord, Snapchat). Includes v1.1.1. |
