@@ -7,6 +7,9 @@
 import type { FaceLandmarker, ImageSegmenter } from '@mediapipe/tasks-vision';
 import { installNetworkGuard } from './guard';
 import { faceGeometry, type FaceGeometry } from './face';
+import { measureCandidate, type CandidateMeasures, type RawFace } from './candidate';
+import { crownFromMask, type PersonMask } from './measure';
+import { cannedMeasures, type CannedKind } from './testSeam';
 
 export const MEDIAPIPE = {
   wasmBase: '/mediapipe/wasm',
@@ -47,6 +50,9 @@ export function loadFaceLandmarker(): Promise<FaceLandmarker> {
         numFaces: 2,
         minFaceDetectionConfidence: 0.5,
         minFacePresenceConfidence: 0.5,
+        // Eye, mouth and head-pose measurements for the automatic photo checks.
+        outputFaceBlendshapes: true,
+        outputFacialTransformationMatrixes: true,
       });
     })(),
     () => {
@@ -93,19 +99,101 @@ export interface FaceDetection {
   faces: FaceGeometry[];
 }
 
-/** Detect faces; geometry is returned in source pixel coordinates. */
+/** Person confidence (0..255) at analysis resolution, or null if segmentation is unavailable. */
+async function personMask(canvas: HTMLCanvasElement): Promise<PersonMask | null> {
+  const model = await loadSegmenter();
+  const res = model.segment(canvas);
+  try {
+    const conf = res.confidenceMasks?.[0];
+    if (!conf) return null;
+    const f = conf.getAsFloat32Array();
+    const data = new Uint8Array(f.length);
+    for (let i = 0; i < f.length; i++) data[i] = Math.round(Math.min(1, Math.max(0, f[i] ?? 0)) * 255);
+    return { data, width: conf.width, height: conf.height };
+  } finally {
+    res.close();
+  }
+}
+
+/**
+ * Detect faces; geometry is returned in source pixel coordinates. The top of the head comes
+ * from the person mask when it can be found (real hair), otherwise from the landmark estimate.
+ */
 export async function detectFaces(src: ImageBitmap): Promise<FaceDetection> {
   const model = await loadFaceLandmarker();
   const { canvas } = analysisCanvas(src);
   try {
     const res = model.detect(canvas);
-    const faces = res.faceLandmarks
+    let faces = res.faceLandmarks
       .map((lm) => faceGeometry(lm, src.width, src.height))
       .filter((f): f is FaceGeometry => f !== null);
+    if (faces.length) {
+      const mask = await personMask(canvas).catch(() => null);
+      if (mask) {
+        faces = faces.map((f, i) => {
+          const forehead = (res.faceLandmarks[i]?.[10]?.y ?? 0) * src.height;
+          const crown = crownFromMask(mask, { w: src.width, h: src.height }, f.centerX, f.box.w * 0.35, forehead, f.chinY - forehead);
+          return crown === null ? f : { ...f, crownY: crown };
+        });
+      }
+    }
     return { faces };
   } finally {
     canvas.width = 0;
     canvas.height = 0;
+  }
+}
+
+const ANALYSIS_TIMEOUT_MS = 30_000;
+
+/**
+ * Runs every automatic photo check on the exact final JPEG bytes (decoded again), so the
+ * file that is released is the file that was checked. Throws on any failure or timeout:
+ * the caller then shows "Could not verify" and keeps export blocked.
+ */
+export async function analyzeCandidate(bytes: Uint8Array): Promise<CandidateMeasures> {
+  const seam = (globalThis as { __PORTPOSE_E2E_VISION__?: CannedKind }).__PORTPOSE_E2E_VISION__;
+  const bitmap = await createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }));
+  // Test seam: Playwright sets this via an init script so synthetic fixtures (no real people
+  // are committed) get deterministic results. Never set by the app itself.
+  if (seam) {
+    const size = { w: bitmap.width, h: bitmap.height };
+    bitmap.close();
+    if (seam === 'error') throw new Error('Simulated model failure');
+    return cannedMeasures(seam, size);
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Photo check timed out')), ANALYSIS_TIMEOUT_MS);
+  });
+  const run = async () => {
+    const model = await loadFaceLandmarker();
+    const { canvas } = analysisCanvas(bitmap);
+    try {
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new Error('Canvas unavailable');
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const res = model.detect(canvas);
+      const faces: RawFace[] = res.faceLandmarks.map((lm, i) => ({
+        landmarks: lm.map((p) => ({ x: p.x, y: p.y, z: p.z })),
+        blendshapes: res.faceBlendshapes?.[i]
+          ? Object.fromEntries(res.faceBlendshapes[i]!.categories.map((c) => [c.categoryName, c.score]))
+          : null,
+        matrix: res.facialTransformationMatrixes?.[i] ? Array.from(res.facialTransformationMatrixes[i]!.data) : null,
+      }));
+      // A segmenter failure leaves the background check unavailable (blocking), never passed.
+      const mask = await personMask(canvas).catch(() => null);
+      return measureCandidate({ pixels: { data: img.data, width: img.width, height: img.height }, faces, mask });
+    } finally {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  };
+  try {
+    return await Promise.race([run(), timeout]);
+  } finally {
+    clearTimeout(timer);
+    bitmap.close();
   }
 }
 

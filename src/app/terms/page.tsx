@@ -11,7 +11,7 @@ export const metadata = pageMeta({
 
 export default function TermsPage() {
   return (
-    <ProsePage title="Terms of use" intro={`Last updated ${SITE.lastRulesCheck}.`}>
+    <ProsePage title="Terms of use" intro={`Last updated ${SITE.termsUpdated}.`}>
       <h2>The service</h2>
       <p>
         PortPose is a free tool that prepares photo files in your browser. It supplies an image file only. It
@@ -19,14 +19,15 @@ export default function TermsPage() {
       </p>
       <h2>No guarantee of acceptance</h2>
       <p>
-        PortPose checks the technical properties of the file it creates and gives estimates about framing and
-        image quality. It does not approve photos. The receiving authority decides whether a photo is
+        PortPose checks the technical properties of the file it creates and, for U.S. formats, runs automatic
+        photo checks on that exact file before it can be downloaded. These checks are measurements on your
+        device, not a government decision. PortPose does not approve photos. The receiving authority decides whether a photo is
         acceptable. Always check the current official requirements before you apply.
       </p>
       <h2>Your responsibilities</h2>
       <ul>
         <li>Use photos you have the right to use, and a recent photo that shows your true appearance.</li>
-        <li>Review the result and the checklist yourself before using the file.</li>
+        <li>Answer the confirmations truthfully and review the result yourself before using the file.</li>
         <li>Do not use the edited white background copy where digital background changes are not allowed.</li>
       </ul>
       <h2>Independent service</h2>

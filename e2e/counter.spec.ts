@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test';
 import path from 'node:path';
-import { COUNTER_PATH, trackExternalRequests } from './helpers';
+import { COUNTER_PATH, trackExternalRequests, unlockDownload, useVision } from './helpers';
 
 const FIX = path.resolve(__dirname, '../tests/fixtures');
 
@@ -13,10 +13,12 @@ function counterPosts(page: Page) {
 }
 
 async function download(page: Page) {
+  await unlockDownload(page);
   const dl = page.getByTestId('download');
-  await expect(dl).toBeVisible({ timeout: 30_000 });
   await Promise.all([page.waitForEvent('download'), dl.click()]);
 }
+
+test.beforeEach(({ page }) => useVision(page));
 
 test.describe('photos processed counter', () => {
   test('hero shows the starting figure plus the live server count', async ({ page }) => {

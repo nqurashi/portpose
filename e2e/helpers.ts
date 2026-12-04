@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /** Query parameters the static site itself uses: the Next.js RSC prefetch key and the format link. */
 const FORMATS = new Set(['us-visa', 'us-passport-2in', 'custom']);
@@ -39,4 +39,25 @@ export async function storageSnapshot(page: Page) {
     const caches = 'caches' in window ? await window.caches.keys() : [];
     return { local: localStorage.length, session: sessionStorage.length, idb, caches };
   });
+}
+
+/**
+ * Deterministic photo-check results for synthetic fixtures (no real people are committed, so
+ * the real models correctly find no face in them). Must run before the page loads.
+ */
+export type VisionKind = 'compliant' | 'glasses' | 'possible-glasses' | 'background' | 'no-face' | 'error';
+export const useVision = (page: Page, kind: VisionKind = 'compliant') =>
+  page.addInitScript((k) => {
+    (window as unknown as { __PORTPOSE_E2E_VISION__: string }).__PORTPOSE_E2E_VISION__ = k;
+  }, kind);
+
+/** On the review step: wait for the checks, give every review and declaration, wait for Download. */
+export async function unlockDownload(page: Page) {
+  const status = page.getByTestId('overall-status');
+  await expect(status).toBeVisible({ timeout: 45_000 });
+  await expect(status).not.toHaveAttribute('data-overall', 'checking', { timeout: 45_000 });
+  for (const box of await page.locator('[data-testid^="declare-"], [data-testid^="review-"]').all()) {
+    await box.check();
+  }
+  await expect(page.getByTestId('download')).toBeVisible({ timeout: 30_000 });
 }

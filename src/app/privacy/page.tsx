@@ -33,8 +33,10 @@ export default function PrivacyPage() {
       </ul>
       <h2>Face guidance and background tool</h2>
       <p>
-        PortPose uses on-device models (MediaPipe) served from portpose.com to estimate face position and to
-        separate you from the background when you ask for a white background copy. The models run in your
+        PortPose uses on-device models (MediaPipe) served from portpose.com to estimate face position, to run
+        the automatic photo checks (head pose, eyes, expression, glasses, background) on your final file, and to
+        separate you from the background when you ask for a white background copy. Results are kept in memory
+        only for the current page and are discarded when you leave. The models run in your
         browser. They do not identify you or infer personal traits. The site blocks the models from sending
         data to any other service.
       </p>

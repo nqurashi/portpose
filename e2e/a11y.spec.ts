@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import path from 'node:path';
+import { unlockDownload, useVision } from './helpers';
 
 /**
  * A8: controls and findings are accessible. Axe on every tool state (not just page loads),
@@ -46,17 +47,35 @@ test.describe('A8 accessibility', () => {
     await axe(page, 'custom review with compare');
   });
 
-  test('axe passes on the U.S. review step with checklist, child note and result invite', async ({ page }) => {
+  test('axe passes on the locked U.S. review when the models cannot load', async ({ page }) => {
     await page.route('**/mediapipe/**', (r) => r.abort());
     await page.goto('/create/?format=us-passport-2in');
     await load(page, 'portrait-1200x1600.jpg');
     await expect(page.getByTestId('face-unavailable')).toBeVisible({ timeout: 30_000 });
     await axe(page, 'model unavailable');
     await page.getByTestId('to-review').click();
-    const dl = page.getByTestId('download');
-    await expect(dl).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('overall-status')).toHaveAttribute('data-overall', 'unverified', {
+      timeout: 45_000,
+    });
+    await expect(page.getByTestId('retry-checks')).toBeVisible();
+    await expect(page.getByTestId('download')).toHaveCount(0);
     await page.getByTestId('child-toggle').check();
-    await page.getByTestId('checklist').getByRole('checkbox').first().check();
+    await page.getByTestId('declarations').getByRole('checkbox').first().check();
+    await axe(page, 'U.S. review, could not verify');
+  });
+
+  test('axe passes on the U.S. review step with declarations, child note and result invite', async ({ page }) => {
+    await useVision(page, 'possible-glasses');
+    await page.goto('/create/?format=us-passport-2in');
+    await load(page, 'portrait-1200x1600.jpg');
+    await page.getByTestId('to-review').click();
+    await expect(page.getByTestId('overall-status')).toHaveAttribute('data-overall', 'confirm', {
+      timeout: 45_000,
+    });
+    await axe(page, 'U.S. review, confirmation needed');
+    await page.getByTestId('child-toggle').check();
+    await unlockDownload(page);
+    const dl = page.getByTestId('download');
     await Promise.all([page.waitForEvent('download'), dl.click()]);
     await expect(page.getByTestId('result-ad')).toBeVisible();
     await axe(page, 'U.S. review after download');
@@ -73,6 +92,7 @@ test.describe('A8 accessibility', () => {
   });
 
   test('keyboard only: choose a format, adjust and download', async ({ page, isMobile }) => {
+    await useVision(page);
     test.skip(isMobile, 'keyboard flow is checked on desktop');
     await page.goto('/create/');
     // Skip link is the first focus stop and moves focus to the main content.
@@ -98,6 +118,12 @@ test.describe('A8 accessibility', () => {
     const review = page.getByTestId('to-review');
     await review.focus();
     await page.keyboard.press('Enter');
+    const status = page.getByTestId('overall-status');
+    await expect(status).toHaveAttribute('data-overall', 'confirm', { timeout: 45_000 });
+    for (const box of await page.locator('[data-testid^="declare-"]').all()) {
+      await box.focus();
+      await page.keyboard.press('Space');
+    }
     const dl = page.getByTestId('download');
     await expect(dl).toBeVisible({ timeout: 30_000 });
     await dl.focus();
@@ -121,6 +147,7 @@ test.describe('A8 accessibility', () => {
   });
 
   test('touch targets: buttons at least 44 px, other controls at least 24 px', async ({ page, isMobile }) => {
+    await useVision(page);
     test.skip(!isMobile, 'touch targets are checked on the phone profile');
     await page.goto('/create/?format=us-visa');
     await load(page, 'portrait-1200x1600.jpg');
@@ -132,7 +159,7 @@ test.describe('A8 accessibility', () => {
     for (const [label] of pages) {
       if (label === 'review') {
         await page.getByTestId('to-review').click();
-        await expect(page.getByTestId('download')).toBeVisible({ timeout: 30_000 });
+        await unlockDownload(page);
       }
       const small = await page.evaluate(() => {
         const out: string[] = [];
@@ -161,10 +188,15 @@ test.describe('A8 accessibility', () => {
   });
 
   test('every status shows text, not colour alone', async ({ page }) => {
+    await useVision(page, 'glasses');
     await page.goto('/create/?format=us-visa');
     await load(page, 'portrait-1200x1600.jpg');
     await page.getByTestId('to-review').click();
-    await expect(page.getByTestId('download')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('overall-status')).toHaveAttribute('data-overall', 'retake', {
+      timeout: 45_000,
+    });
+    await expect(page.getByTestId('overall-status')).toContainText('Retake required');
+    await expect(page.locator('[data-status="blocked"]').first()).toBeVisible();
     const badges = page.locator('[data-status]');
     const n = await badges.count();
     expect(n).toBeGreaterThan(0);
@@ -176,6 +208,7 @@ test.describe('A8 accessibility', () => {
   });
 
   test('200 % text size keeps the tool usable without horizontal scroll', async ({ page, isMobile }) => {
+    await useVision(page);
     test.skip(isMobile, 'checked on desktop at 640 px wide');
     await page.setViewportSize({ width: 640, height: 800 });
     await page.addInitScript(() => {
@@ -190,7 +223,7 @@ test.describe('A8 accessibility', () => {
     }
     await load(page, 'portrait-1200x1600.jpg');
     await page.getByTestId('to-review').click();
-    await expect(page.getByTestId('download')).toBeVisible({ timeout: 30_000 });
+    await unlockDownload(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, 'review at 200 %').toBeLessThanOrEqual(0);
   });

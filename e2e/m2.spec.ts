@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import path from 'node:path';
-import { storageSnapshot, trackExternalRequests } from './helpers';
+import { storageSnapshot, trackExternalRequests, unlockDownload, useVision } from './helpers';
 
 const FIX = path.resolve(__dirname, '../tests/fixtures');
 const load = (page: Page, f: string) => page.getByTestId('file-input').setInputFiles(path.join(FIX, f));
 
 async function download(page: Page) {
+  await unlockDownload(page);
   const dl = page.getByTestId('download');
-  await expect(dl).toBeVisible({ timeout: 30_000 });
   const [d] = await Promise.all([page.waitForEvent('download'), dl.click()]);
   return d.suggestedFilename();
 }
@@ -28,7 +28,13 @@ test.describe('M2: face guidance, checks, background, referral', () => {
     });
     await expect(page.getByTestId('live-findings')).toBeVisible();
     await page.getByTestId('to-review').click();
-    await expect(page.getByTestId('download')).toBeVisible({ timeout: 30_000 });
+    // The real models check the final file: this synthetic drawing is not a valid photo, so retake.
+    const status = page.getByTestId('overall-status');
+    await expect(status).toHaveAttribute('data-overall', 'retake', { timeout: 45_000 });
+    await expect(page.locator('[data-testid="photo-checks"] [data-status="blocked"]').first()).toBeVisible();
+    await expect(page.getByTestId('download')).toHaveCount(0);
+    await expect(page.getByTestId('locked-preview')).toBeVisible();
+    await expect(page.getByTestId('final-preview')).toHaveCount(0);
     expect(external).toEqual([]);
     expect(await storageSnapshot(page)).toEqual({ local: 0, session: 0, idb: [], caches: [] });
   });
@@ -42,7 +48,8 @@ test.describe('M2: face guidance, checks, background, referral', () => {
     await expect(page.getByTestId('bg-error')).toContainText('could not run on this device');
     await expect(page.getByTestId('mode-bar')).toContainText('Original background');
     await page.getByTestId('to-review').click();
-    await expect(page.getByTestId('review-findings')).toContainText('Unable to assess reliably');
+    // Custom files are guidance only: a model failure is reported but does not lock download.
+    await expect(page.getByTestId('photo-checks')).toContainText('Unable to assess reliably', { timeout: 45_000 });
     expect(await download(page)).toBe('portpose-custom-600x600.jpg');
   });
 
@@ -50,6 +57,7 @@ test.describe('M2: face guidance, checks, background, referral', () => {
     page,
   }) => {
     await useTestMask(page);
+    await useVision(page);
     await page.goto('/create/?format=us-passport-2in');
     await load(page, 'portrait-1200x1600.jpg');
     await expect(page.getByTestId('bg-tool')).toContainText('Need a white background?');
@@ -94,18 +102,21 @@ test.describe('M2: face guidance, checks, background, referral', () => {
     expect(await download(page)).toBe('portpose-custom-600x600.jpg');
   });
 
-  test('review checklist, child note and result referral', async ({ page }) => {
+  test('declarations are required, child note and result referral', async ({ page }) => {
+    await useVision(page);
     await page.goto('/create/?format=us-visa');
     await load(page, 'portrait-1200x1600.jpg');
     await page.getByTestId('to-review').click();
-    const list = page.getByTestId('checklist');
-    await expect(list).toContainText('Your review (not measured)');
-    await expect(list).toContainText('0 of 6 reviewed');
+    const list = page.getByTestId('declarations');
+    await expect(list).toContainText('Your confirmations (provided by you)', { timeout: 45_000 });
+    await expect(list).toContainText('0 of 3 confirmed');
+    await expect(page.getByTestId('overall-status')).toHaveAttribute('data-overall', 'confirm');
+    await expect(page.getByTestId('download')).toHaveCount(0);
     await list.getByRole('checkbox').first().check();
-    await expect(list).toContainText('1 of 6 reviewed');
+    await expect(list).toContainText('1 of 3 confirmed');
+    await expect(page.getByTestId('download')).toHaveCount(0);
     await page.getByTestId('child-toggle').check();
     await expect(page.getByTestId('child-note')).toContainText('photographed alone');
-    // Checklist is advisory: download is not gated.
     await download(page);
     const ad = page.getByTestId('result-ad');
     await expect(ad).toContainText('Advertisement: F1VisaExperts.com');
@@ -156,10 +167,11 @@ test.describe('M2: face guidance, checks, background, referral', () => {
   });
 
   test('never shows approval language', async ({ page }) => {
+    await useVision(page);
     await page.goto('/create/?format=us-visa');
     await load(page, 'portrait-1200x1600.jpg');
     await page.getByTestId('to-review').click();
-    await expect(page.getByTestId('download')).toBeVisible({ timeout: 30_000 });
+    await unlockDownload(page);
     const text = (await page.locator('main').innerText()).toLowerCase();
     for (const banned of ['approved', 'guaranteed', 'compliant', 'all checks passed', 'score']) {
       expect(text).not.toContain(banned);

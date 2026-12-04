@@ -52,7 +52,9 @@ Browser ── HTTPS ──> Caddy (static files, security headers, TLS) ── 
 - Face Landmarker (float16 v1, `numFaces: 2`) runs once per photo after the editor is already usable. Landmarks
   give eye line, roll, chin and an estimated crown (`src/lib/vision/face.ts`); `suggestTransform` places the head
   in the middle of the profile ranges. Failure leaves the full manual flow (A4).
-- Selfie Segmenter (square 256 x 256, float16 v1) runs only when the user asks for a white background in Custom.
+- Face Landmarker also returns blendshapes and the head-pose matrix (v1.3.0) for the photo checks.
+- Selfie Segmenter (square 256 x 256, float16 v1) gives the person mask for the top of the hair (auto-position and
+  head size), the background check on the final file, and the white background copy in Custom.
   Confidence mask with a soft smoothstep edge; the original pixels are composited onto solid white at render time
   from the preserved original (`drawInto`). Obviously failed masks (under 3 % or over 97 % coverage) are rejected.
 - Both run on the main thread with inputs bounded to 1024 px (face about 1.3 s first run including WASM compile,
@@ -60,10 +62,14 @@ Browser ── HTTPS ──> Caddy (static files, security headers, TLS) ── 
   runtime with classic scripts; inference on bounded inputs is short and the UI shows progress and cancel.
 - Telemetry: see LICENSES/MODELS.md. A same-origin network guard and CSP stop MediaPipe's usage logger.
 
-## Checks
-- Exact (blocking): decode, type, pixel size, byte limit, compression guard, density, metadata (`verify.ts`).
-- Estimates (advisory): one person, head size, eye position, tilt, sharpness, lighting (`src/lib/checks.ts`).
-- User review (not measured): background, eyewear, expression, shadows, recency, no edits.
+## Checks (v1.3.0, see docs/VALIDATION.md)
+- File checks (blocking): decode, type, pixel size, byte limit, compression guard, density, metadata (`verify.ts`).
+- Photo checks on the decoded final JPEG (blocking for U.S. profiles): one face, head size, eye position, level,
+  facing the camera, eyes open, expression, glasses, background, lighting, sharpness, exposure
+  (`src/lib/vision/measure.ts`, `candidate.ts`, policy in `src/lib/validation.ts`).
+- Declarations (required for U.S. profiles): recency, no edits, head covering.
+- One decision, `decide()`, gates Download and Share; the preview is a canvas until release.
+- Live framing guidance in Adjust still uses `src/lib/checks.ts` (advisory).
 - Labels: Meets this check, Needs attention, Unable to assess reliably, Blocked: fix required.
 
 ## Release and hosting
