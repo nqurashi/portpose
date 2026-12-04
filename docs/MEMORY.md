@@ -28,6 +28,10 @@
   Same origin keeps CSP `connect-src 'self'`. Counts once per loaded photo on download or share. Base 4,397 lives
   in `src/lib/photoCounter.ts`; the server stores only increments.
 - HSTS is `max-age=31536000` without includeSubDomains or preload until the owner confirms every subdomain uses HTTPS.
+- 2026-12-04 (v1.3.0): owner validation policy (Dec 3) implemented. Photo checks run on the decoded final JPEG, not
+  the source, so the released bytes are the checked bytes. Thresholds calibrated on the owner's 2 photos plus 72
+  generated faces kept outside the repo (docs/VALIDATION.md). Uncertain estimates can be resolved by a labelled
+  user check; failed checks cannot. E2E uses `window.__PORTPOSE_E2E_VISION__` for deterministic results.
 
 ## Handoff state (v1.0.0)
 - Code complete for the v3 scope. Release gates, accessibility suite and deployment rehearsal pass (docs/acceptance/).

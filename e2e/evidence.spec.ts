@@ -4,6 +4,7 @@ import path from 'node:path';
 import jpeg from 'jpeg-js';
 import { readFacts, verifyOutput } from '../src/lib/photo/verify';
 import { getProfile } from '../src/lib/profiles';
+import { unlockDownload, useVision } from './helpers';
 
 /**
  * Release evidence (A1, A2, A12): downloads every mode from the synthetic fixture, decodes the
@@ -17,14 +18,15 @@ test.skip(!process.env.EVIDENCE, 'set EVIDENCE=1 to record release evidence');
 
 async function grab(page: Page) {
   await page.getByTestId('to-review').click();
+  await unlockDownload(page);
   const dl = page.getByTestId('download');
-  await expect(dl).toBeVisible({ timeout: 30_000 });
   const [d] = await Promise.all([page.waitForEvent('download'), dl.click()]);
   return { name: d.suggestedFilename(), bytes: new Uint8Array(fs.readFileSync((await d.path())!)) };
 }
 
 test('record representative outputs', async ({ page, isMobile }) => {
   test.skip(isMobile, 'recorded once on desktop');
+  await useVision(page);
   await page.addInitScript(() => {
     (window as unknown as { __PORTPOSE_E2E_MASK__: boolean }).__PORTPOSE_E2E_MASK__ = true;
   });

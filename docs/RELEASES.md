@@ -4,12 +4,25 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 
 | Tag | Commit | Date | Deployed | Notes |
 |---|---|---|---|---|
+| v1.3.0 | (PR) | 2026-12-04 | not yet deployed | Automatic photo validation: U.S. downloads locked until every required check passes (owner policy, Dec 3). |
 | v1.2.0 | 6ab10f2 | 2026-12-03 | https://portpose.com, counter installed (setup-counter.sh, PR #11), checks passed 2026-12-03 | Live "Free Photos Processed" counter in the hero (owner request). |
 | v1.1.3 | 87372bd | 2026-12-03 | https://portpose.com, check-live passed 2026-12-03 | Code and security review fixes (14 findings). |
 | v1.1.2 | (main) | 2026-12-03 | https://portpose.com | Share links in the header (WhatsApp, Facebook, Instagram, X, LinkedIn, Reddit, Discord, Snapchat). Includes v1.1.1. |
 | v1.1.1 | 783f3d0 | 2026-12-03 | not deployed alone (shipped in v1.1.2) | Editor sideways drag, sky blue header and footer, hero banner back beside the text, camera capture fix. |
 | v1.1.0 | d4091ad | 2026-12-02 | https://portpose.com, check-live passed 2026-12-02 | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
 | v1.0.0 | 8f8c3d0 | 2026-12-01 | Oracle preview 2026-12-02 | First release: U.S. visa, U.S. passport 2 x 2 in, Custom (with white background copy), hero banner, face guidance, estimated checks, review checklist. |
+
+## v1.3.0
+Owner validation policy (Dec 3): no U.S. photo file is released while a required condition is unmet.
+- Photo checks run on the decoded final JPEG: one face, head size (top of hair from the person mask), eye position,
+  level, facing the camera, eyes open, expression, glasses, plain white background (whole background plus local
+  grid), lighting, sharpness, exposure. Failures block with retake or adjust instructions; uncertain results need a
+  labelled user check; model errors show "Could not verify" with Retry.
+- Required declarations: taken in the last 6 months, no edits, no head covering (or religious or medical).
+- One export decision gates Download and Share, checked again at click time. The preview is a canvas until release.
+- Profiles `us-visa` and `us-passport-2in` 1.1.0 (all checks blocking, exceptions recorded); `custom` 1.1.0
+  (guidance only, not locked). Copy updated in FAQ, Terms and Privacy.
+- Reference photos: both blocked (glasses, background). Details and calibration in docs/VALIDATION.md.
 
 ## v1.2.0
 Owner request (Dec 3): live count of photos processed in the hero, starting at 4,397.

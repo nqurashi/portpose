@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import jpeg from 'jpeg-js';
 import { hasExif, readFrameInfo, readJfifDensity } from '../src/lib/photo/jpeg';
-import { storageSnapshot, trackExternalRequests } from './helpers';
+import { storageSnapshot, trackExternalRequests, unlockDownload, useVision } from './helpers';
 
 const FIX = path.resolve(__dirname, '../tests/fixtures');
 
@@ -13,12 +13,14 @@ async function loadPhoto(page: Page, file: string) {
 
 async function downloadFinal(page: Page) {
   await page.getByTestId('to-review').click();
+  await unlockDownload(page);
   const dl = page.getByTestId('download');
-  await expect(dl).toBeVisible({ timeout: 30_000 });
   const [download] = await Promise.all([page.waitForEvent('download'), dl.click()]);
   const p = await download.path();
   return { name: download.suggestedFilename(), bytes: new Uint8Array(fs.readFileSync(p!)) };
 }
+
+test.beforeEach(({ page }) => useVision(page));
 
 test.describe('photo tool', () => {
   test('U.S. visa: 600x600 JPEG within 54,000..240,000 bytes, metadata removed', async ({
@@ -194,6 +196,7 @@ test.describe('photo tool', () => {
       hasTouch: true,
     });
     const page = await ctx.newPage();
+    await useVision(page);
     await page.goto('/create/?format=us-visa');
     await loadPhoto(page, 'portrait-1200x1600.jpg');
     await expect(page.getByTestId('editor-canvas')).toBeVisible();
@@ -204,7 +207,7 @@ test.describe('photo tool', () => {
     expect(iw).toBe(320);
     await expect(page.getByTestId('to-review')).toBeInViewport();
     await page.getByTestId('to-review').click();
-    await expect(page.getByTestId('download')).toBeVisible();
+    await unlockDownload(page);
     [sw, iw] = await width();
     expect(sw).toBeLessThanOrEqual(iw);
     await ctx.close();

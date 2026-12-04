@@ -4,7 +4,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import jpeg from 'jpeg-js';
 import { readFrameInfo } from '../src/lib/photo/jpeg';
-import { storageSnapshot, trackExternalRequests } from './helpers';
+import { storageSnapshot, trackExternalRequests, unlockDownload, useVision } from './helpers';
 
 /**
  * Regression tests for the December 2026 code and security review. Native async completions
@@ -102,8 +102,8 @@ const flag = (page: Page, name: string, v: unknown) =>
   ] as const);
 
 async function downloadBytes(page: Page) {
+  await unlockDownload(page);
   const dl = page.getByTestId('download');
-  await expect(dl).toBeVisible({ timeout: 30_000 });
   const [d] = await Promise.all([page.waitForEvent('download'), dl.click()]);
   return { name: d.suggestedFilename(), bytes: new Uint8Array(fs.readFileSync((await d.path())!)) };
 }
@@ -113,6 +113,8 @@ function centre(bytes: Uint8Array) {
   const i = (Math.floor(d.height / 2) * d.width + Math.floor(d.width / 2)) * 4;
   return [d.data[i]!, d.data[i + 1]!, d.data[i + 2]!];
 }
+
+test.beforeEach(({ page }) => useVision(page));
 
 test.describe('review fixes', () => {
   test('BUG-02: an earlier photo that finishes late never replaces the latest one', async ({ page }) => {
