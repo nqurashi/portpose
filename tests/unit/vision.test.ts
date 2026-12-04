@@ -157,7 +157,7 @@ describe('estimated findings', () => {
     });
     expect(f.map((x) => x.id)).toEqual(['singleFace', 'sharpness', 'exposure']);
     expect(confirmIds(c)).toEqual([]);
-    expect(confirmIds(visa)).toHaveLength(6);
+    expect(confirmIds(visa)).toEqual(['recency', 'noEdits', 'headwear']);
   });
 });
 

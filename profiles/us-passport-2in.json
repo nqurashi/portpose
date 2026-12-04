@@ -1,6 +1,6 @@
 {
   "id": "us-passport-2in",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "supported",
   "issuingAuthority": "U.S. Department of State",
   "document": "U.S. passport, printed application",
@@ -38,18 +38,35 @@
     { "id": "dimensions", "class": "exact", "severity": "block" },
     { "id": "density", "class": "exact", "severity": "block" },
     { "id": "opaque", "class": "exact", "severity": "block" },
-    { "id": "singleFace", "class": "estimate", "severity": "advise" },
-    { "id": "headHeight", "class": "estimate", "severity": "advise" },
-    { "id": "eyeLine", "class": "estimate", "severity": "advise" },
-    { "id": "tilt", "class": "estimate", "severity": "advise" },
-    { "id": "sharpness", "class": "estimate", "severity": "advise" },
-    { "id": "exposure", "class": "estimate", "severity": "advise" },
-    { "id": "background", "class": "confirm", "severity": "advise" },
-    { "id": "eyewear", "class": "confirm", "severity": "advise" },
-    { "id": "expression", "class": "confirm", "severity": "advise" },
-    { "id": "shadows", "class": "confirm", "severity": "advise" },
-    { "id": "recency", "class": "confirm", "severity": "advise" },
-    { "id": "noEdits", "class": "confirm", "severity": "advise" }
+    { "id": "singleFace", "class": "estimate", "severity": "block" },
+    { "id": "headHeight", "class": "estimate", "severity": "block" },
+    { "id": "eyeLine", "class": "estimate", "severity": "block" },
+    { "id": "tilt", "class": "estimate", "severity": "block" },
+    { "id": "pose", "class": "estimate", "severity": "block" },
+    { "id": "eyesOpen", "class": "estimate", "severity": "block" },
+    { "id": "expression", "class": "estimate", "severity": "block" },
+    { "id": "eyewear", "class": "estimate", "severity": "block" },
+    { "id": "background", "class": "estimate", "severity": "block" },
+    { "id": "shadows", "class": "estimate", "severity": "block" },
+    { "id": "sharpness", "class": "estimate", "severity": "block" },
+    { "id": "exposure", "class": "estimate", "severity": "block" },
+    { "id": "recency", "class": "confirm", "severity": "block" },
+    { "id": "noEdits", "class": "confirm", "severity": "block" },
+    { "id": "headwear", "class": "confirm", "severity": "block" }
+  ],
+  "exceptions": [
+    {
+      "check": "eyesOpen",
+      "when": "child",
+      "supported": true,
+      "text": "Passport guidance allows a baby's eyes to be not entirely open."
+    },
+    {
+      "check": "eyewear",
+      "when": "medical",
+      "supported": false,
+      "text": "Glasses are allowed only with a signed medical statement submitted with the application. PortPose cannot validate that exception, so it cannot release this photo."
+    }
   ],
   "audienceNotes": [
     {

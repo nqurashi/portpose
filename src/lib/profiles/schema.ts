@@ -16,6 +16,8 @@ export const CHECK_IDS = [
   'headHeight',
   'eyeLine',
   'tilt',
+  'pose',
+  'eyesOpen',
   'sharpness',
   'exposure',
   'background',
@@ -24,6 +26,7 @@ export const CHECK_IDS = [
   'shadows',
   'recency',
   'noEdits',
+  'headwear',
 ] as const;
 
 export const OPERATIONS = [
@@ -92,6 +95,20 @@ export const profileSchema = z
         }),
       )
       .min(1),
+    /**
+     * Official exceptions. A supported exception resolves only its own check; an unsupported one
+     * is explained and the check stays blocking.
+     */
+    exceptions: z
+      .array(
+        z.object({
+          check: z.enum(CHECK_IDS),
+          when: z.enum(['child', 'medical']),
+          supported: z.boolean(),
+          text: z.string().min(1),
+        }),
+      )
+      .default([]),
     audienceNotes: z.array(
       z.object({ audience: z.enum(['child', 'accommodation']), text: z.string().min(1) }),
     ),
@@ -127,6 +144,14 @@ export const profileSchema = z
     }
     if (p.output.maxCompressionRatio !== null && !p.checks.some((c) => c.id === 'compressionRatio')) {
       ctx.addIssue({ code: 'custom', message: 'compression ratio limit requires compressionRatio check' });
+    }
+    if (p.id !== 'custom' && p.status === 'supported' && p.checks.some((c) => c.severity !== 'block')) {
+      ctx.addIssue({ code: 'custom', message: 'every check of a supported U.S. profile must block export' });
+    }
+    for (const e of p.exceptions) {
+      if (!p.checks.some((c) => c.id === e.check)) {
+        ctx.addIssue({ code: 'custom', message: `exception for missing check ${e.check}` });
+      }
     }
     if (p.output.densityPpi !== null && !p.checks.some((c) => c.id === 'density')) {
       ctx.addIssue({ code: 'custom', message: 'density requires density check' });
