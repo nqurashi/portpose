@@ -220,19 +220,6 @@ export function estimateFindings(i: EstimateInput): Finding[] {
   return out;
 }
 
-export const CONFIRM_ITEMS: Partial<Record<CheckId, { label: string; childNote?: string }>> = {
-  background: { label: 'Plain white or off-white background with no pattern, objects or shadows' },
-  eyewear: { label: 'No glasses, unless you have a medical statement' },
-  expression: {
-    label: 'Facing the camera, neutral expression or natural smile, both eyes open',
-    childNote:
-      'For babies, guidance on open eyes differs between visa and passport photos. Check the official source.',
-  },
-  shadows: { label: 'No shadows on the face, no glare or red eyes' },
-  recency: { label: 'Taken in the last 6 months and looks like you today' },
-  noEdits: { label: 'Not changed with filters, beauty modes or background edits' },
-};
-
 export function confirmIds(profile: Profile): CheckId[] {
   return profile.checks.filter((c) => c.class === 'confirm').map((c) => c.id);
 }

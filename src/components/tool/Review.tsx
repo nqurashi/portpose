@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { SaveActions } from './SaveActions';
 import type { Profile } from '@/lib/profiles/schema';
@@ -22,6 +22,47 @@ const CHECK_NAMES: Record<ExactCheck['id'], string> = {
 const retryable = (r: Extract<ExportResult, { ok: false }>) =>
   r.reason === 'verify-failed' && !r.checks?.length;
 
+/**
+ * Preview while the file is not released: drawn on a canvas, so the browser offers no
+ * "Save image" or iPhone "Save to Photos" for the unchecked file. No object URL exists yet.
+ */
+function LockedPreview({ bytes, out }: { bytes: Uint8Array; out: Size }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    let cancelled = false;
+    let bmp: ImageBitmap | null = null;
+    createImageBitmap(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }))
+      .then((b) => {
+        bmp = b;
+        const c = ref.current;
+        if (cancelled || !c) return;
+        c.width = b.width;
+        c.height = b.height;
+        c.getContext('2d')?.drawImage(b, 0, 0);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (cancelled) bmp?.close();
+      });
+    return () => {
+      cancelled = true;
+      bmp?.close();
+    };
+  }, [bytes]);
+  return (
+    <canvas
+      ref={ref}
+      width={out.w}
+      height={out.h}
+      role="img"
+      aria-label="Preview of your photo. Not ready for submission."
+      onContextMenu={(e) => e.preventDefault()}
+      className="mx-auto block h-auto w-full max-w-[min(100%,32rem)] bg-white shadow-lifted"
+      data-testid="locked-preview"
+    />
+  );
+}
+
 export function Review({
   profile,
   out,
@@ -29,6 +70,9 @@ export function Review({
   busy,
   onRetry,
   onDownloaded,
+  canRelease,
+  releaseGuard,
+  status,
   extra,
   after,
 }: {
@@ -38,14 +82,20 @@ export function Review({
   busy: boolean;
   onRetry: () => void;
   onDownloaded?: () => void;
+  /** The shared export decision for this exact file. */
+  canRelease: boolean;
+  /** Re-evaluated at the moment of every save action (download, share). */
+  releaseGuard: () => boolean;
+  status?: React.ReactNode;
   extra?: React.ReactNode;
   after?: React.ReactNode;
 }) {
   const [url, setUrl] = useState<string | null>(null);
 
-  // Object URL for the exact final bytes; revoked whenever the result changes or the view unmounts.
+  // Object URL for the exact final bytes, created only once the file is released; revoked
+  // whenever the result or the decision changes, or the view unmounts.
   useEffect(() => {
-    if (!result?.ok) return;
+    if (!result?.ok || !canRelease) return;
     const u = URL.createObjectURL(
       new Blob([result.bytes as Uint8Array<ArrayBuffer>], { type: 'image/jpeg' }),
     );
@@ -55,7 +105,7 @@ export function Review({
       URL.revokeObjectURL(u);
       setUrl(null);
     };
-  }, [result]);
+  }, [result, canRelease]);
 
   if (busy || !result) {
     return (
@@ -70,7 +120,9 @@ export function Review({
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div>
         <div className="rounded-xl bg-editor-bg p-3 sm:p-5">
-          {result.ok && url ? (
+          {result.ok && !canRelease ? (
+            <LockedPreview bytes={result.bytes} out={out} />
+          ) : result.ok && url ? (
             // eslint-disable-next-line @next/next/no-img-element -- blob URL of the exact downloadable file
             <img
               src={url}
@@ -161,16 +213,27 @@ export function Review({
 
         {extra}
 
-        {result.ok && url && (
-          <div className="card order-first p-4 sm:p-5 lg:order-none">
-            <p className="mb-3 text-sm font-semibold text-meets-fg" data-testid="checks-summary">
-              {result.checks.length} of {result.checks.length} file checks met
-            </p>
-            <SaveActions bytes={result.bytes} url={url} filename={result.filename} onSaved={onDownloaded} />
-            <p className="mt-2 text-xs text-ink-600">
-              Free, no watermark. These checks describe the file only; they do not mean an authority will
-              accept the photo.
-            </p>
+        {result.ok && (
+          <div className="card order-first p-4 sm:p-5" data-testid="release-card">
+            {status}
+            {canRelease && url && (
+              <>
+                <p className="mt-3 mb-3 text-sm text-ink-700" data-testid="checks-summary">
+                  {result.checks.length} of {result.checks.length} file checks met
+                </p>
+                <SaveActions
+                  bytes={result.bytes}
+                  url={url}
+                  filename={result.filename}
+                  onSaved={onDownloaded}
+                  releaseGuard={releaseGuard}
+                />
+                <p className="mt-2 text-xs text-ink-600">
+                  Free, no watermark. PortPose checked this file on your device; the issuing authority still makes
+                  the final acceptance decision.
+                </p>
+              </>
+            )}
           </div>
         )}
         {after}

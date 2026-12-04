@@ -17,11 +17,15 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'Will my photo be accepted?',
-    a: 'PortPose cannot promise that. It checks the file it creates (size, type, bytes, density) exactly, and gives estimates for framing and image quality. The authority that receives your photo decides whether it is acceptable.',
+    a: 'PortPose cannot promise that. For U.S. formats it checks the exact file it creates: the file properties (size, type, bytes, density) and the photo itself (one face, head size, eye position, facing the camera, eyes open, expression, glasses, plain white background, lighting, sharpness). Download unlocks only when every required check is met and you have confirmed the facts a photo cannot show, such as when it was taken. The authority that receives your photo makes the final decision.',
   },
   {
     q: 'What do the check results mean?',
-    a: '"Meets this check" means the measured value is within the rule. "Needs attention" means an estimate suggests a problem you should review. "Unable to assess reliably" means PortPose could not measure it, so check it yourself. "Blocked: fix required" means the file fails its technical specification and cannot be downloaded until you fix it.',
+    a: '"Meets this check" means the check passed on your final file. "Needs attention" means a framing change in Adjust fixes it. "Unable to assess reliably" means the result is uncertain or the check could not run: retry, retake, or, where offered, check the photo yourself and confirm. "Blocked: fix required" means the photo must be retaken or the file fixed. For U.S. formats, download stays locked until every required check is resolved.',
+  },
+  {
+    q: 'Why can I not download my photo?',
+    a: 'For U.S. formats PortPose releases the file only when every required check is met for that exact file. The status at the top of the check step says what to do: retake the photo (for example without glasses, against a plain white wall), adjust the framing, retry a check that could not finish, or confirm the remaining items. PortPose cannot validate the medical exception for glasses, so it does not release photos with glasses.',
   },
   {
     q: 'Can PortPose make my background white?',

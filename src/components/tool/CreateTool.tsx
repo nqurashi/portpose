@@ -17,10 +17,11 @@ import {
   renderOutput,
 } from '@/lib/photo/browser';
 import { exportJpeg, type ExportResult } from '@/lib/photo/export';
-import { sourceToOutput, suggestTransform } from '@/lib/photo/geometry';
-import { imageStats, type ImageStats } from '@/lib/photo/analysis';
-import { estimateFindings, facesInFrame } from '@/lib/checks';
+import { suggestTransform } from '@/lib/photo/geometry';
+import { estimateFindings } from '@/lib/checks';
 import type { FaceGeometry } from '@/lib/vision/face';
+import { ANALYSIS_VERSION } from '@/lib/vision/measure';
+import { RETRY_MESSAGE, decide, evaluatePhoto, type Analysis } from '@/lib/validation';
 import { recordPhotoProcessed } from '@/lib/photoCounter';
 import { activeProfile, initialState, outputSize, reducer, type Step } from './state';
 import { Stepper } from './Stepper';
@@ -30,12 +31,13 @@ import { StepPhoto } from './StepPhoto';
 import { Editor } from './Editor';
 import { Review } from './Review';
 import { Findings } from './Findings';
-import { Checklist } from './Checklist';
+import { Validation, ValidationStatus } from './Validation';
 import { BackgroundTool, type BgStatus } from './BackgroundTool';
 import { Compare } from './Compare';
 import { ResultInvite } from './ResultInvite';
 
 type FaceStatus = 'idle' | 'loading' | 'ready' | 'failed';
+const EMPTY: ReadonlySet<CheckId> = new Set();
 const FRAMING_IDS: CheckId[] = ['singleFace', 'headHeight', 'eyeLine', 'tilt'];
 
 export function CreateTool() {
@@ -51,10 +53,20 @@ export function CreateTool() {
   const [result, setResult] = useState<ExportResult | null>(null);
   // Job key of the state the current result was built from; a result is shown only while it matches.
   const [resultKey, setResultKey] = useState<string | null>(null);
-  const [stats, setStats] = useState<ImageStats | null>(null);
   const [exporting, setExporting] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
-  const [checked, setChecked] = useState<Set<CheckId>>(new Set());
+  // Automatic photo checks on the final file, tagged with the job key they were run for.
+  const [analysis, setAnalysis] = useState<{ key: string | null; value: Analysis }>({
+    key: null,
+    value: { state: 'pending' },
+  });
+  // User reviews of uncertain estimates (bound to the exact job) and declarations (bound to
+  // the photo, profile and rule version). Anything recorded for other work is ignored.
+  const [reviews, setReviews] = useState<{ key: string | null; ids: Set<CheckId> }>({ key: null, ids: new Set() });
+  const [declarations, setDeclarations] = useState<{ key: string | null; ids: Set<CheckId> }>({
+    key: null,
+    ids: new Set(),
+  });
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Face guidance
@@ -115,9 +127,10 @@ export function CreateTool() {
     setBgError(null);
     setResult(null);
     setResultKey(null);
-    setStats(null);
+    setAnalysis({ key: null, value: { state: 'pending' } });
     setDownloaded(false);
-    setChecked(new Set());
+    setReviews({ key: null, ids: new Set() });
+    setDeclarations({ key: null, ids: new Set() });
   }, [cancelExports]);
 
   const clearPhoto = useCallback(() => {
@@ -307,6 +320,8 @@ export function CreateTool() {
     ? [
         state.photoVersion,
         state.profileId,
+        profile.version,
+        ANALYSIS_VERSION,
         `${out.w}x${out.h}`,
         state.backgroundReplaced ? `bg${maskRev}` : 'orig',
         faceStatus,
@@ -325,15 +340,14 @@ export function CreateTool() {
     if (!bmp || !tf || !key) return;
     const gen = ++exportGen.current;
     const current = () => gen === exportGen.current;
-    const accept = (r: ExportResult, s: ImageStats | null = null) => {
-      setStats(s);
+    const accept = (r: ExportResult) => {
       setResult(r);
       setResultKey(key);
     };
     setExporting(true);
     setResult(null);
     setResultKey(null);
-    setStats(null);
+    setAnalysis({ key, value: { state: 'pending' } });
     setDownloaded(false);
     let original: HTMLCanvasElement | null = null;
     let composed: HTMLCanvasElement | null = null;
@@ -352,33 +366,26 @@ export function CreateTool() {
         releaseCanvas(original);
         original = null;
       }
-      const px = readPixels(canvas);
-      // Estimates on the final rendered pixels, in the face region when known.
-      const face = faces && state.photoSize ? facesInFrame(faces, tf, state.photoSize, out)[0] : undefined;
-      let region = { x: out.w * 0.25, y: out.h * 0.2, w: out.w * 0.5, h: out.h * 0.5 };
-      if (face && state.photoSize) {
-        const a = sourceToOutput({ x: face.box.x, y: face.box.y }, tf, state.photoSize, out);
-        const b = sourceToOutput(
-          { x: face.box.x + face.box.w, y: face.box.y + face.box.h },
-          tf,
-          state.photoSize,
-          out,
-        );
-        region = {
-          x: Math.min(a.x, b.x),
-          y: Math.min(a.y, b.y),
-          w: Math.abs(b.x - a.x),
-          h: Math.abs(b.y - a.y),
-        };
-      }
-      const measured = imageStats(px, out.w, out.h, region);
       const r = await exportJpeg(
         { profile, widthPx: out.w, heightPx: out.h, backgroundReplaced: state.backgroundReplaced },
         (q) => encodeCanvas(canvas, q),
         decodesInBrowser,
       );
       if (!current()) return; // a newer export, edit or photo replaced this one
-      accept(r, measured);
+      releaseCanvas(original);
+      releaseCanvas(composed);
+      original = null;
+      composed = null;
+      accept(r);
+      if (!r.ok) return;
+      // Every automatic photo check runs on the exact bytes that would be released.
+      try {
+        const m = await import('@/lib/vision/models');
+        const measures = await m.analyzeCandidate(r.bytes);
+        if (current()) setAnalysis({ key, value: { state: 'done', measures } });
+      } catch {
+        if (current()) setAnalysis({ key, value: { state: 'failed', message: RETRY_MESSAGE } });
+      }
     } catch {
       if (!current()) return;
       accept({
@@ -395,11 +402,9 @@ export function CreateTool() {
     bitmap,
     state.transform,
     state.backgroundReplaced,
-    state.photoSize,
     out,
     profile,
     activeMask,
-    faces,
     jobKey,
   ]);
 
@@ -418,6 +423,36 @@ export function CreateTool() {
 
   // Only a result built from the current state is offered for download or checked.
   const shownResult = result && resultKey === jobKey ? result : null;
+  const shownAnalysis: Analysis =
+    shownResult && analysis.key === jobKey ? analysis.value : { state: 'pending' };
+  const declKey = `${state.photoVersion}|${state.profileId}|${profile.version}`;
+  const reviewed = reviews.key === jobKey ? reviews.ids : EMPTY;
+  const declared = declarations.key === declKey ? declarations.ids : EMPTY;
+  const results = evaluatePhoto(profile, shownAnalysis, { child: state.child });
+  const decision = decide({
+    profile,
+    fileOk: shownResult ? shownResult.ok : null,
+    analysis: shownAnalysis,
+    results,
+    reviewed,
+    declared,
+  });
+  const canRelease = !exporting && decision.canRelease;
+  // Latest decision for the save handlers: a click is honoured only while it still holds.
+  const releaseRef = useRef(false);
+  useEffect(() => {
+    releaseRef.current = canRelease;
+  }, [canRelease]);
+  const releaseGuard = useCallback(() => releaseRef.current, []);
+  const toggle =
+    (set: typeof setReviews, key: string | null) =>
+    (id: CheckId, on: boolean) =>
+      set((prev) => {
+        const ids = new Set(prev.key === key ? prev.ids : []);
+        if (on) ids.add(id);
+        else ids.delete(id);
+        return { key, ids };
+      });
 
   const hasPhoto = !!state.photoSize && !!bitmap;
   const reachable = (s: Step) => s === 'format' || s === 'photo' || hasPhoto;
@@ -439,18 +474,6 @@ export function CreateTool() {
           stats: null,
           child: state.child,
         }).filter((f) => FRAMING_IDS.includes(f.id))
-      : [];
-  const reviewFindings =
-    state.transform && state.photoSize && shownResult
-      ? estimateFindings({
-          profile,
-          out,
-          src: state.photoSize,
-          transform: state.transform,
-          faces: faceStatus === 'ready' ? (faces ?? []) : null,
-          stats,
-          child: state.child,
-        })
       : [];
   const childNote = profile.audienceNotes.find((n) => n.audience === 'child')?.text;
 
@@ -646,6 +669,17 @@ export function CreateTool() {
               result={shownResult}
               busy={exporting}
               onRetry={() => void runExport()}
+              canRelease={canRelease}
+              releaseGuard={releaseGuard}
+              status={
+                <ValidationStatus
+                  decision={decision}
+                  busy={exporting}
+                  onRetry={() => void runExport()}
+                  onAdjust={() => go('adjust')}
+                  onNewPhoto={requestNewPhoto}
+                />
+              }
               onDownloaded={() => {
                 setDownloaded(true);
                 if (bitmapRef.current && countedLoad.current !== loadGen.current) {
@@ -667,20 +701,17 @@ export function CreateTool() {
                   {state.backgroundReplaced && activeMask && bitmap && state.transform && (
                     <Compare bitmap={bitmap} transform={state.transform} out={out} mask={activeMask} />
                   )}
-                  <Findings findings={reviewFindings} title="Estimated findings" testId="review-findings" />
-                  <Checklist
-                    profile={profile}
-                    checked={checked}
-                    child={state.child}
-                    onToggle={(id) =>
-                      setChecked((s) => {
-                        const n = new Set(s);
-                        if (n.has(id)) n.delete(id);
-                        else n.add(id);
-                        return n;
-                      })
-                    }
-                  />
+                  {shownResult?.ok && (
+                    <Validation
+                      profile={profile}
+                      analysis={shownAnalysis}
+                      results={results}
+                      reviewed={reviewed}
+                      declared={declared}
+                      onReview={toggle(setReviews, jobKey)}
+                      onDeclare={toggle(setDeclarations, declKey)}
+                    />
+                  )}
                   {profile.framing && (
                     <div className="card p-4 sm:p-5">
                       <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-ink-900">

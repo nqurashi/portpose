@@ -12,11 +12,14 @@ export function SaveActions({
   url,
   filename,
   onSaved,
+  releaseGuard,
 }: {
   bytes: Uint8Array;
   url: string;
   filename: string;
   onSaved?: () => void;
+  /** Shared export decision, checked again at the moment of every save. */
+  releaseGuard: () => boolean;
 }) {
   const [canShare, setCanShare] = useState(false);
   const [ios, setIos] = useState(false);
@@ -41,6 +44,7 @@ export function SaveActions({
 
   const share = async () => {
     setShareError(null);
+    if (!releaseGuard()) return;
     try {
       const file = new File([bytes as Uint8Array<ArrayBuffer>], filename, { type: 'image/jpeg' });
       await navigator.share({ files: [file] });
@@ -57,7 +61,13 @@ export function SaveActions({
         href={url}
         download={filename}
         className="btn btn-primary h-12 w-full text-base"
-        onClick={onSaved}
+        onClick={(e) => {
+          if (!releaseGuard()) {
+            e.preventDefault();
+            return;
+          }
+          onSaved?.();
+        }}
         data-testid="download"
       >
         <Download className="h-5 w-5" aria-hidden="true" />
