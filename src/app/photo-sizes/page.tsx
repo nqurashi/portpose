@@ -8,7 +8,7 @@ import { SITE } from '@/lib/site';
 export const metadata = pageMeta({
   title: 'U.S. passport and visa photo sizes',
   description:
-    'U.S. visa digital photo (600 x 600 px, up to 240,000 bytes), U.S. passport 2 x 2 inch photo file (600 x 600 px at 300 ppi) and custom sizes. Rules, sources and limits.',
+    'Compare the 2 x 2 inch U.S. passport print with a digital DS-160 visa photo. See PortPose’s output dimensions, file size limits and official photo requirements.',
   path: '/photo-sizes/',
 });
 
@@ -18,10 +18,18 @@ export default function PhotoSizesPage() {
   return (
     <>
       <PageHeader
-        title="Photo sizes"
-        intro="PortPose supports two U.S. formats and a custom size. Each format is one versioned rule record used by the guides, the checks and the exporter."
+        title="U.S. passport and visa photo sizes"
+        intro="A paper U.S. passport application needs a 2 x 2 inch print. A DS-160 visa application asks for a square digital JPEG. Choose the guide for your application, or enter custom dimensions in the photo tool."
       />
       <div className="container-page py-10">
+        <nav aria-label="Photo size guides" className="mb-6 flex flex-wrap gap-3">
+          <Link href="/photo-sizes/us-passport/" className="btn btn-secondary">
+            U.S. passport print guide
+          </Link>
+          <Link href="/photo-sizes/us-visa/" className="btn btn-secondary">
+            DS-160 photo upload guide
+          </Link>
+        </nav>
         <div className="grid gap-6">
           {PROFILES.map((p) => {
             const g = framingGuidesPx(p);
@@ -37,7 +45,7 @@ export default function PhotoSizesPage() {
                 `${p.customLimits.minPx} to ${nf.format(p.customLimits.maxPx)} px per side, at most ${p.customLimits.maxPixels / 1e6} million pixels`,
               ]);
             } else {
-              rows.push(['Size', `${p.output.widthPx} x ${p.output.heightPx} px`]);
+              rows.push(['PortPose output size', `${p.output.widthPx} x ${p.output.heightPx} px`]);
             }
             rows.push(['File type', 'JPEG, 24-bit sRGB colour']);
             if (p.output.maxBytes)
@@ -47,8 +55,8 @@ export default function PhotoSizesPage() {
               ]);
             if (minBytes)
               rows.push([
-                'Smallest file',
-                `${nf.format(minBytes)} bytes. PortPose derives this from the 20:1 compression recommendation (1,080,000 / 20). It is not a separately published minimum.`,
+                'Smallest PortPose export',
+                `${nf.format(minBytes)} bytes, calculated from this image’s dimensions and the ${p.output.maxCompressionRatio}:1 compression limit.`,
               ]);
             if (p.output.densityPpi)
               rows.push([
@@ -77,7 +85,10 @@ export default function PhotoSizesPage() {
                 </div>
                 <dl className="mt-5 divide-y divide-line-200 border-y border-line-200">
                   {rows.map(([k, v]) => (
-                    <div key={k} className="grid gap-1 py-3 md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] md:gap-4">
+                    <div
+                      key={k}
+                      className="grid gap-1 py-3 md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)] md:gap-4"
+                    >
                       <dt className="text-sm font-semibold text-ink-900">{k}</dt>
                       <dd className="tabular text-sm text-ink-700">{v}</dd>
                     </div>

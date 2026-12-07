@@ -2,7 +2,18 @@ import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { storageSnapshot, trackExternalRequests } from './helpers';
 
-const ROUTES = ['/', '/create/', '/photo-sizes/', '/photo-tips/', '/faq/', '/about/', '/privacy/', '/terms/'];
+const ROUTES = [
+  '/',
+  '/create/',
+  '/photo-sizes/',
+  '/photo-sizes/us-passport/',
+  '/photo-sizes/us-visa/',
+  '/photo-tips/',
+  '/faq/',
+  '/about/',
+  '/privacy/',
+  '/terms/',
+];
 
 test.describe('site', () => {
   test('home hero shows the labelled F1VisaExperts banner with fixed UTM link', async ({ page }) => {
@@ -107,6 +118,35 @@ test.describe('site', () => {
     expect(await bg('footer')).toBe('rgb(135, 206, 235)');
     const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
     expect(h1.x).toBeGreaterThanOrEqual(20);
+  });
+
+  test('photo guides and editor instructions are readable without JavaScript', async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+    try {
+      const page = await context.newPage();
+      await page.goto('/create/?format=us-visa');
+      const main = page.getByRole('main');
+      await expect(main.getByRole('heading', { level: 1 })).toContainText('passport or visa');
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        'https://portpose.com/create/',
+      );
+      for (const [slug, format] of [
+        ['us-visa', 'us-visa'],
+        ['us-passport', 'us-passport-2in'],
+      ]) {
+        const path = `/photo-sizes/${slug}/`;
+        await main.locator(`a[href="${path}"]`).click();
+        await expect(main.locator(`a[href="/create/?format=${format}"]`)).toBeVisible();
+        await expect(main.locator('a[href^="https://travel.state.gov/"]').first()).toBeVisible();
+        await page.goBack();
+      }
+    } finally {
+      await context.close();
+    }
   });
 
   test('main navigation and footer links work', async ({ page, isMobile }) => {

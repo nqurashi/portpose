@@ -30,7 +30,7 @@ const TIPS = [
     title: 'Framing and pose',
     items: [
       'Ask someone else to take the photo from about 1.2 m (4 ft) away, at eye level.',
-      'Face the camera directly with a neutral expression or a natural smile, both eyes open.',
+      'Look straight at the camera with both eyes open. For a visa, keep a neutral expression. For a passport, a closed-mouth smile is also fine.',
       'Leave space above your head and include your shoulders. PortPose crops; it cannot add missing parts.',
       'Keep your head straight. PortPose can straighten small tilts of up to 10 degrees.',
     ],
@@ -48,7 +48,7 @@ const TIPS = [
     items: [
       'Photograph the child alone. No other person, hands or toys should be visible.',
       'Lay a baby on a plain white sheet and take the photo from above.',
-      'U.S. passport and visa guidance differ on whether a baby’s eyes must be open. Turn on the child option in the tool to see the right note.',
+      'For a visa photo, have the child look straight ahead with eyes open. For a passport photo, a baby’s eyes may be partly open.',
     ],
   },
   {
