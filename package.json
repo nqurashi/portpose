@@ -1,6 +1,6 @@
 {
   "name": "portpose",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "description": "Free in-browser U.S. passport and visa photo file tool",
   "packageManager": "pnpm@12.5.1",

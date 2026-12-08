@@ -1,6 +1,6 @@
 {
   "id": "us-passport-2in",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "supported",
   "issuingAuthority": "U.S. Department of State",
   "document": "U.S. passport, printed application",
@@ -57,9 +57,9 @@
   "exceptions": [
     {
       "check": "eyesOpen",
-      "when": "child",
+      "when": "infant",
       "supported": true,
-      "text": "Passport guidance allows a baby's eyes to be not entirely open."
+      "text": "Passport guidance allows a baby's eyes to be partly open. Older children's eyes must be open."
     },
     {
       "check": "eyewear",
@@ -71,7 +71,8 @@
   "audienceNotes": [
     {
       "audience": "child",
-      "text": "Children must be alone in the photo with no hands or toys visible. Passport guidance differs from visa guidance on a child's eyes; check the official passport photo page."
+      "label": "This is a photo of a baby",
+      "text": "Babies must be alone in the photo with no hands or toys visible. A baby's eyes may be partly open, but not closed. Older children follow the adult rules: eyes open."
     }
   ],
   "sources": [

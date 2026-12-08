@@ -134,6 +134,42 @@ test.describe('validated download', () => {
     expect(downloads).toBe(0);
   });
 
+  test('visa: selecting child cannot unlock a photo with closed eyes', async ({ page }) => {
+    await useVision(page, 'eyes-closed');
+    await toReview(page, 'us-visa');
+    await expect(overall(page)).toHaveAttribute('data-overall', 'retake', { timeout: 45_000 });
+    await page.getByTestId('child-toggle').check();
+    await expect(page.getByTestId('child-note')).toContainText('babies and toddlers included');
+    const eyes = page.getByTestId('photo-checks').locator('[data-check="eyesOpen"]');
+    await expect(eyes).toContainText('babies and toddlers too');
+    await expect(eyes).toContainText('Blocked: fix required');
+    for (const box of await page.locator('[data-testid^="declare-"]').all()) await box.check();
+    await expect(overall(page)).toHaveAttribute('data-overall', 'retake');
+    await expect(page.getByTestId('download')).toHaveCount(0);
+  });
+
+  test('passport: the baby exception allows partly open eyes but not closed eyes', async ({ page }) => {
+    await useVision(page, 'eyes-partly');
+    await toReview(page, 'us-passport-2in');
+    await expect(overall(page)).toHaveAttribute('data-overall', 'retake', { timeout: 45_000 });
+    const toggle = page.getByTestId('child-toggle');
+    await expect(page.getByText('This is a photo of a baby', { exact: true })).toBeVisible();
+    await toggle.check();
+    const eyes = page.getByTestId('photo-checks').locator('[data-check="eyesOpen"]');
+    await expect(eyes).toContainText("Baby exception: Passport guidance allows a baby's eyes to be partly open.");
+    await unlockDownload(page);
+  });
+
+  test('passport: a baby with closed eyes stays blocked', async ({ page }) => {
+    await useVision(page, 'eyes-closed');
+    await toReview(page, 'us-passport-2in');
+    await expect(overall(page)).toHaveAttribute('data-overall', 'retake', { timeout: 45_000 });
+    await page.getByTestId('child-toggle').check();
+    await expect(page.getByTestId('photo-checks').locator('[data-check="eyesOpen"]')).toContainText('not closed');
+    await expect(overall(page)).toHaveAttribute('data-overall', 'retake');
+    await expect(page.getByTestId('download')).toHaveCount(0);
+  });
+
   test('child exception resolves only the eyes check', async ({ page }) => {
     await useVision(page, 'glasses');
     await toReview(page, 'us-visa');

@@ -45,7 +45,15 @@ export async function storageSnapshot(page: Page) {
  * Deterministic photo-check results for synthetic fixtures (no real people are committed, so
  * the real models correctly find no face in them). Must run before the page loads.
  */
-export type VisionKind = 'compliant' | 'glasses' | 'possible-glasses' | 'background' | 'no-face' | 'error';
+export type VisionKind =
+  | 'compliant'
+  | 'glasses'
+  | 'possible-glasses'
+  | 'background'
+  | 'no-face'
+  | 'eyes-closed'
+  | 'eyes-partly'
+  | 'error';
 export const useVision = (page: Page, kind: VisionKind = 'compliant') =>
   page.addInitScript((k) => {
     (window as unknown as { __PORTPOSE_E2E_VISION__: string }).__PORTPOSE_E2E_VISION__ = k;

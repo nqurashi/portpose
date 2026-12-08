@@ -474,7 +474,8 @@ export function CreateTool() {
           child: state.child,
         }).filter((f) => FRAMING_IDS.includes(f.id))
       : [];
-  const childNote = profile.audienceNotes.find((n) => n.audience === 'child')?.text;
+  const childAudience = profile.audienceNotes.find((n) => n.audience === 'child');
+  const childNote = childAudience?.text;
 
   return (
     <>
@@ -710,7 +711,7 @@ export function CreateTool() {
                           onChange={(e) => dispatch({ type: 'setChild', child: e.target.checked })}
                           data-testid="child-toggle"
                         />
-                        This is a photo of a baby or young child
+                        {childAudience?.label ?? 'This is a photo of a baby or young child'}
                       </label>
                       {state.child && childNote && (
                         <p className="mt-2 text-sm text-ink-700" data-testid="child-note">
