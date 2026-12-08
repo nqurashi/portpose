@@ -225,15 +225,50 @@ describe('export decision (validation policy)', () => {
     expect(head.detail).toMatch(/Zoom in/);
   });
 
-  it('the child exception resolves only the eyes check', () => {
-    const m = cannedMeasures('compliant', SIZE);
-    m.face!.eyes = { blink: 0.9, gaze: 0.1 };
-    expect(decision(done(m)).d.overall).toBe('retake');
-    const child = decision(done(m), { child: true });
-    expect(child.results.find((r) => r.id === 'eyesOpen')!.outcome).toBe('exception');
-    expect(child.d.canRelease).toBe(true);
-    m.background = cannedMeasures('background', SIZE).background;
-    expect(decision(done(m), { child: true }).d.canRelease).toBe(false);
+  describe('child eyes rule', () => {
+    const eyes = (o: Parameters<typeof decision>[1]) => {
+      const res = decision(done(o?.p === passport ? partly() : closed()), o);
+      return { ...res, eyes: res.results.find((r) => r.id === 'eyesOpen')! };
+    };
+    const closed = () => cannedMeasures('eyes-closed', SIZE);
+    const partly = () => cannedMeasures('eyes-partly', SIZE);
+
+    it('visa: selecting child cannot unlock closed eyes', () => {
+      const { d, eyes: e } = eyes({ child: true });
+      expect(e.outcome).toBe('fail');
+      expect(e.detail).toMatch(/babies and toddlers/);
+      expect(d.overall).toBe('retake');
+      expect(d.canRelease).toBe(false);
+      // Partly open eyes are not waived either
+      const p = decision(done(partly()), { child: true });
+      expect(p.results.find((r) => r.id === 'eyesOpen')!.outcome).toBe('fail');
+      expect(p.d.canRelease).toBe(false);
+    });
+
+    it('passport: a baby with partly open eyes is resolved by the infant exception only', () => {
+      expect(decision(done(partly()), { p: passport }).d.canRelease).toBe(false);
+      const { d, eyes: e } = eyes({ p: passport, child: true });
+      expect(e.outcome).toBe('exception');
+      expect(e.detail).toMatch(/partly open/);
+      expect(d.canRelease).toBe(true);
+      // The exception clears no other check
+      const m = partly();
+      m.background = cannedMeasures('background', SIZE).background;
+      expect(decision(done(m), { p: passport, child: true }).d.canRelease).toBe(false);
+    });
+
+    it('passport: a baby with closed eyes stays blocked', () => {
+      const r = decision(done(closed()), { p: passport, child: true });
+      const e = r.results.find((x) => x.id === 'eyesOpen')!;
+      expect(e.outcome).toBe('fail');
+      expect(e.detail).toMatch(/not closed/);
+      expect(r.d.canRelease).toBe(false);
+    });
+
+    it('profiles: visa has no supported child exception, passport limits it to babies', () => {
+      expect(visa.exceptions.some((e) => e.check === 'eyesOpen' && e.supported)).toBe(false);
+      expect(passport.exceptions.find((e) => e.check === 'eyesOpen' && e.supported)!.when).toBe('infant');
+    });
   });
 
   it('custom files are not blocked by photo guidance', () => {

@@ -37,7 +37,7 @@ export const THRESHOLDS = {
    * calibration set), so pitch is measured from that offset. Camera below the face reads negative.
    */
   pose: { pitchOffsetDeg: 3, passDeg: 10, pitchFailDeg: 16, yawFailDeg: 15 },
-  eyes: { openBelow: 0.35, closedAbove: 0.6, gazeAbove: 0.6 },
+  eyes: { openBelow: 0.35, closedAbove: 0.6, gazeAbove: 0.6, infantClosedAbove: 0.85 },
   mouth: { closedBelow: 0.2, openAbove: 0.35 },
   roll: { passDeg: 5 },
   glasses: { detected: 55, supported: 38, supportRatio: 1.2, possible: 30 },

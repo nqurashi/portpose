@@ -103,14 +103,19 @@ export const profileSchema = z
       .array(
         z.object({
           check: z.enum(CHECK_IDS),
-          when: z.enum(['child', 'medical']),
+          when: z.enum(['child', 'infant', 'medical']),
           supported: z.boolean(),
           text: z.string().min(1),
         }),
       )
       .default([]),
     audienceNotes: z.array(
-      z.object({ audience: z.enum(['child', 'accommodation']), text: z.string().min(1) }),
+      z.object({
+        audience: z.enum(['child', 'accommodation']),
+        text: z.string().min(1),
+        /** Label of the review-step toggle for this audience (child only). */
+        label: z.string().min(1).optional(),
+      }),
     ),
     sources: z.array(
       z.object({

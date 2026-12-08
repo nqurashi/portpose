@@ -64,7 +64,9 @@ estimates offer a review box. Custom files show the same estimates as guidance a
 | sharpness, exposure | Laplacian variance and luma on the face box | `STAT_THRESHOLDS` |
 | recency, noEdits, headwear | user declaration (pixels cannot show them) | required |
 
-Exceptions (profile `exceptions`): young child resolves `eyesOpen` only (supported, both profiles). Medical glasses
+Exceptions (profile `exceptions`, profiles 1.2.0, Dec 8 2026): passport `infant` resolves `eyesOpen` only when a baby's
+eyes are partly open (blink up to `infantClosedAbove` 0.85; closed eyes and older children stay blocked). Visa has no
+supported child exception: babies and toddlers need open eyes, and the child toggle unlocks nothing (the reason is shown). Medical glasses
 are not supported: the photo is not released and the reason is shown. Sources: profile `sources` (checked
 2026-11-30; owner rechecked Dec 3). `ANALYSIS_VERSION` in `measure.ts` changes with any threshold.
 

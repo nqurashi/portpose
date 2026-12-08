@@ -1,6 +1,6 @@
 {
   "id": "us-visa",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "supported",
   "issuingAuthority": "U.S. Department of State",
   "document": "U.S. visa application (DS-160 / DS-260)",
@@ -59,8 +59,8 @@
     {
       "check": "eyesOpen",
       "when": "child",
-      "supported": true,
-      "text": "Visa guidance allows a young baby's eyes to be not fully open."
+      "supported": false,
+      "text": "Visa guidance requires open eyes for babies and toddlers too, so PortPose cannot release a visa photo with closed eyes."
     },
     {
       "check": "eyewear",
@@ -72,7 +72,8 @@
   "audienceNotes": [
     {
       "audience": "child",
-      "text": "Infants and young children should be photographed alone, with no other person or hands visible. Visa guidance allows a young baby's eyes to be not fully open; check the official FAQ."
+      "label": "This is a photo of a baby or young child",
+      "text": "Babies and young children should be photographed alone, with no other person or hands visible. Visa photos need their eyes open, babies and toddlers included."
     }
   ],
   "sources": [

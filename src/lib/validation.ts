@@ -157,8 +157,23 @@ function faceCheck(profile: Profile, id: CheckId, f: FaceMeasures, child: boolea
     case 'eyesOpen': {
       if (!f.eyes) return r('unavailable', RETRY_MESSAGE, 'retry');
       const v = eyesVerdict(f.eyes);
-      const ex = profile.exceptions.find((e) => e.check === 'eyesOpen' && e.when === 'child' && e.supported);
-      if (v !== 'pass' && child && ex) return r('exception', `Young child exception: ${ex.text}`);
+      // Child rules come from the profile: passport allows a baby's eyes to be partly open (not
+      // closed); visa requires open eyes for babies and toddlers, so the toggle unlocks nothing there.
+      const partly = f.eyes.blink > THRESHOLDS.eyes.openBelow;
+      const infant = profile.exceptions.find((e) => e.check === 'eyesOpen' && e.when === 'infant' && e.supported);
+      if (child && infant && partly) {
+        if (f.eyes.blink <= THRESHOLDS.eyes.infantClosedAbove && f.eyes.gaze <= THRESHOLDS.eyes.gazeAbove)
+          return r('exception', `Baby exception: ${infant.text}`);
+        if (f.eyes.blink > THRESHOLDS.eyes.infantClosedAbove)
+          return r(
+            'fail',
+            "Your baby's eyes look closed. A baby's eyes may be partly open, but not closed. Retake when the eyes are open.",
+            'retake',
+          );
+      }
+      const childRule = child
+        ? profile.exceptions.find((e) => e.check === 'eyesOpen' && e.when === 'child' && !e.supported)
+        : undefined;
       // Frames and lens reflections make the eye measurement unreliable: say so, never "closed".
       if (f.glasses?.level === 'detected')
         return r(
@@ -169,7 +184,7 @@ function faceCheck(profile: Profile, id: CheckId, f: FaceMeasures, child: boolea
       if (v === 'fail')
         return r(
           'fail',
-          'Your eyes look closed or partly closed. Retake with both eyes open, looking at the camera.',
+          `Your eyes look closed or partly closed. Retake with both eyes open, looking at the camera.${childRule ? ` ${childRule.text}` : ''}`,
           'retake',
         );
       if (v === 'uncertain')

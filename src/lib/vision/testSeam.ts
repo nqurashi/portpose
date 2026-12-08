@@ -7,7 +7,15 @@
 import { ANALYSIS_VERSION } from './measure';
 import type { CandidateMeasures, FaceMeasures } from './candidate';
 
-export type CannedKind = 'compliant' | 'glasses' | 'possible-glasses' | 'background' | 'no-face' | 'error';
+export type CannedKind =
+  | 'compliant'
+  | 'glasses'
+  | 'possible-glasses'
+  | 'background'
+  | 'no-face'
+  | 'eyes-closed'
+  | 'eyes-partly'
+  | 'error';
 
 export function cannedMeasures(kind: Exclude<CannedKind, 'error'>, size: { w: number; h: number }): CandidateMeasures {
   const face: FaceMeasures = {
@@ -27,6 +35,8 @@ export function cannedMeasures(kind: Exclude<CannedKind, 'error'>, size: { w: nu
   };
   if (kind === 'glasses') face.glasses = { bridge: 80, texture: 30, level: 'detected' };
   if (kind === 'possible-glasses') face.glasses = { bridge: 33, texture: 40, level: 'possible' };
+  if (kind === 'eyes-closed') face.eyes = { blink: 0.95, gaze: 0.1 };
+  if (kind === 'eyes-partly') face.eyes = { blink: 0.7, gaze: 0.1 };
   const clean = kind !== 'background';
   return {
     version: ANALYSIS_VERSION,

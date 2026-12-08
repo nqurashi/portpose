@@ -12,6 +12,12 @@ Every deployment maps to a tag. Record the deployed commit and date here after `
 | v1.1.0 | d4091ad | 2026-12-02 | https://portpose.com, check-live passed 2026-12-02 | Owner feedback: banner artwork, navy header and footer, margins, logo, contact details, webcam option. |
 | v1.0.0 | 8f8c3d0 | 2026-12-01 | Oracle preview 2026-12-02 | First release: U.S. visa, U.S. passport 2 x 2 in, Custom (with white background copy), hero banner, face guidance, estimated checks, review checklist. |
 
+## v1.4.0
+Search visibility (owner brief, Dec 7) and two owner fixes (Dec 8).
+- New guides: `/photo-sizes/us-passport/` (paper application, 2 x 2 inch print, online renewal differs) and `/photo-sizes/us-visa/` (DS-160 upload dimensions and file size). Each opens the editor with its format selected. FAQ has 14 questions with matching FAQPage data; sitemap lists 10 pages; `/create/` heading, intro and guide links are in the static HTML (PR #15).
+- Review step: "Use a new photo" scrolls up to the retake confirmation and focuses it.
+- Child eyes rule per document: visa needs open eyes for babies and toddlers (the child toggle unlocks nothing); passport allows a baby's eyes to be partly open, never closed, and older children need open eyes. Profiles `us-visa` and `us-passport-2in` 1.2.0. Same rule for uploads and camera photos (tests for both).
+
 ## v1.3.0
 Owner validation policy (Dec 3): no U.S. photo file is released while a required condition is unmet.
 - Photo checks run on the decoded final JPEG: one face, head size (top of hair from the person mask), eye position,
