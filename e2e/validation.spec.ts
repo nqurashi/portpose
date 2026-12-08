@@ -47,6 +47,21 @@ test.describe('validated download', () => {
     expect(await page.locator('img[src^="blob:"], a[href^="blob:"]').count()).toBe(0);
   });
 
+  test('Use a new photo scrolls up to the retake confirmation on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await useVision(page, 'glasses');
+    await toReview(page);
+    await expect(overall(page)).toHaveAttribute('data-overall', 'retake', { timeout: 45_000 });
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.getByTestId('retake').click();
+    const yes = page.getByTestId('confirm-replace');
+    await expect(yes).toBeFocused();
+    await expect(yes).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await yes.click();
+    await expect(page.getByTestId('file-input')).toBeAttached();
+  });
+
   test('background objects alone block with a plain-wall retake instruction', async ({ page }) => {
     await useVision(page, 'background');
     await toReview(page);

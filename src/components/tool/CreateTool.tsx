@@ -67,6 +67,7 @@ export function CreateTool() {
     key: null,
     ids: new Set(),
   });
+  const confirmYesRef = useRef<HTMLButtonElement>(null);
 
   // Face guidance
   const [faces, setFaces] = useState<FaceGeometry[] | null>(null);
@@ -461,6 +462,15 @@ export function CreateTool() {
     else clearPhoto();
   };
 
+  // The confirmation sits at the top of the page; the retake button that opens it may be far below
+  // (review step on a phone). Bring it into view and focus its first action.
+  useEffect(() => {
+    if (!confirmReplace) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    confirmYesRef.current?.focus({ preventScroll: true });
+  }, [confirmReplace]);
+
   const findingFaces = faceStatus === 'failed' ? null : (faces ?? []);
   const liveFindings =
     state.transform && state.photoSize && faceStatus !== 'loading' && faceStatus !== 'idle'
@@ -495,7 +505,13 @@ export function CreateTool() {
             Discard this photo and your edits?
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className="btn btn-primary" onClick={clearPhoto} autoFocus>
+            <button
+              ref={confirmYesRef}
+              type="button"
+              className="btn btn-primary"
+              onClick={clearPhoto}
+              data-testid="confirm-replace"
+            >
               Yes, choose another photo
             </button>
             <button type="button" className="btn btn-secondary" onClick={() => setConfirmReplace(false)}>
