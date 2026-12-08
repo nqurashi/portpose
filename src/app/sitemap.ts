@@ -3,13 +3,19 @@ import { SITE } from '@/lib/site';
 
 export const dynamic = 'force-static';
 
-const PATHS = ['/', '/create/', '/photo-sizes/', '/photo-tips/', '/faq/', '/about/', '/privacy/', '/terms/'];
+const PATHS = [
+  '/',
+  '/create/',
+  '/photo-sizes/',
+  '/photo-sizes/us-passport/',
+  '/photo-sizes/us-visa/',
+  '/photo-tips/',
+  '/faq/',
+  '/about/',
+  '/privacy/',
+  '/terms/',
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return PATHS.map((p) => ({
-    url: new URL(p, SITE.url).toString(),
-    lastModified: SITE.lastRulesCheck,
-    changeFrequency: 'monthly',
-    priority: p === '/' ? 1 : p === '/create/' ? 0.9 : 0.6,
-  }));
+  return PATHS.map((path) => ({ url: new URL(path, SITE.url).href }));
 }

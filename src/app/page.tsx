@@ -14,6 +14,7 @@ import { F1Banner } from '@/components/home/F1Banner';
 import { FormatCards } from '@/components/home/FormatCards';
 import { PhotosProcessed } from '@/components/home/PhotosProcessed';
 import { pageMeta } from '@/lib/seo';
+import { JsonLd } from '@/components/ui/JsonLd';
 import { SITE } from '@/lib/site';
 
 export const metadata = {
@@ -45,6 +46,27 @@ const TRUST = [
 export default function HomePage() {
   return (
     <>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Organization',
+              '@id': `${SITE.url}/#organization`,
+              name: SITE.operator.name,
+              url: SITE.url,
+              logo: `${SITE.url}/icon-192.png`,
+            },
+            {
+              '@type': 'WebSite',
+              '@id': `${SITE.url}/#website`,
+              name: SITE.name,
+              url: `${SITE.url}/`,
+              publisher: { '@id': `${SITE.url}/#organization` },
+            },
+          ],
+        }}
+      />
       <section className="border-b border-line-200 bg-gradient-to-b from-white to-canvas">
         <div className="container-page grid gap-8 py-8 sm:py-12 lg:grid-cols-[1.25fr_1fr] lg:items-center lg:gap-12 lg:py-16">
           <div>
@@ -92,8 +114,15 @@ export default function HomePage() {
             Choose your format
           </h2>
           <p className="mt-2 text-ink-600">
-            Each format uses one rule record for its guides, checks and export. Formats prepare a file; they
-            do not confirm government acceptance.
+            For a paper passport application, see the{' '}
+            <Link href="/photo-sizes/us-passport/" className="text-brand-700 underline">
+              2 × 2 inch passport photo guide
+            </Link>
+            . For a digital visa application, check the{' '}
+            <Link href="/photo-sizes/us-visa/" className="text-brand-700 underline">
+              DS-160 photo requirements
+            </Link>
+            .
           </p>
         </div>
         <FormatCards />

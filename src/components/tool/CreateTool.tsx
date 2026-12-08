@@ -67,7 +67,6 @@ export function CreateTool() {
     key: null,
     ids: new Set(),
   });
-  const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Face guidance
   const [faces, setFaces] = useState<FaceGeometry[] | null>(null);
@@ -104,7 +103,7 @@ export function CreateTool() {
 
   const go = useCallback((step: Step) => {
     dispatch({ type: 'goto', step });
-    requestAnimationFrame(() => headingRef.current?.focus());
+    requestAnimationFrame(() => document.getElementById('tool-heading')?.focus());
   }, []);
 
   /** Invalidate any export in flight; its late result or error is ignored. */
@@ -195,7 +194,7 @@ export function CreateTool() {
         setFaceStatus('loading');
         setBitmap(decoded.bitmap);
         dispatch({ type: 'photoLoaded', size: decoded.size });
-        requestAnimationFrame(() => headingRef.current?.focus());
+        requestAnimationFrame(() => document.getElementById('tool-heading')?.focus());
       } catch {
         if (current()) setPhotoError(INPUT_ERROR_MESSAGES['decode-failed']);
       } finally {
@@ -478,20 +477,9 @@ export function CreateTool() {
   const childNote = profile.audienceNotes.find((n) => n.audience === 'child')?.text;
 
   return (
-    <div className="container-page py-6 sm:py-10">
+    <>
       <div className="flex flex-col gap-4">
-        <div>
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-2xl font-bold text-ink-900 outline-none sm:text-[1.75rem]"
-          >
-            Create your photo file
-          </h1>
-          <div className="mt-2">
-            <ModeBar state={state} />
-          </div>
-        </div>
+        <ModeBar state={state} />
         <div className="rounded-xl border border-line-200 bg-surface px-3 py-1.5 sm:px-4">
           <Stepper current={state.step} reachable={reachable} onGo={go} />
         </div>
@@ -773,6 +761,6 @@ export function CreateTool() {
           </section>
         )}
       </div>
-    </div>
+    </>
   );
 }
